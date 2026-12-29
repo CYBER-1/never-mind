@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>look</title><link rel="stylesheet" href="fonts.css"><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="module">
+import { Stage, loadTable } from '../src/cloth/stage.js';
+import { Saying, nameTag, Print } from '../src/cloth/words.js';
+import { layTable, taken, nameAt, wish, findPlace, PLATE } from '../src/cloth/layout.js';
+const q = new URLSearchParams(location.search), dot = devicePixelRatio;
+await Promise.all(['640 30px "Atkinson Hyperlegible Next"', '500 20px "Libre Caslon Text"', 'italic 400 20px "Libre Caslon Text"', '30px Yellowtail'].map((f) => document.fonts.load(f)));
+const canvas = document.querySelector('canvas'), table = await loadTable(q.get('t') ?? 'table'), stage = new Stage(canvas, table);
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const C = { dana: '#f2a083', jo: '#f6e7c8', theo: '#9fdcc0', nia: '#f3c45c', ray: '#a8cff6' };
+const people = [['dana', 'Mom'], ['jo', 'Grandma'], ['theo', 'Theo'], ['nia', 'Nia'], ['ray', 'Ray']];
+const said = (q.get('say') ?? 'ray|Then the two of them go and get the lady from the front desk.;theo|Oh, no.;ray|Then he goes and gets his assistant.').split(';').map((s) => s.split('|'));
+const speaker = q.get('lamp') ?? said[0][0];
+const l = layTable(innerWidth, innerHeight, people.length);
+stage.resize(l.width, l.height, dot);
+const words = [], stitches = [], circles = taken(l), blocks = [];
+people.forEach(([id, name], i) => {
+  const s = l.seats[i], at = nameAt(l, s), tag = nameTag(name, l.size * 1.08, dot), x = at.side === 'left' ? at.x : at.side === 'right' ? at.x - tag.wide : at.x - tag.wide / 2;
+  words.push({ block: tag, x: x + tag.wide / 2, y: at.y, w: tag.outer[0], h: tag.outer[1], colour: hex(C[id]), there: id === speaker ? 1 : 0.62 });
+  blocks.push({ x, y: at.y - tag.high / 2, w: tag.wide, h: tag.high });
+});
+said.forEach(([id, text], k) => {
+  const seat = l.seats[people.findIndex((p) => p[0] === id)], size = k ? l.size * 0.68 : l.size, s = new Saying(size, k ? l.column * 0.68 : l.column, dot);
+  s.set(text.split(' ').map((t) => ({ text: t, at: -1e6 }))); s.draw(0);
+  const place = findPlace(l, wish(l, seat, s.wide, s.high), s.wide, s.high, circles, blocks);
+  if (!place) return;
+  blocks.push({ ...place, w: s.wide, h: s.high });
+  words.push({ block: s, x: place.x + s.wide / 2 , y: place.y + s.high / 2, w: s.outer[0], h: s.outer[1], colour: hex(C[id]), there: [1, 0.66, 0.5, 0.4][k] ?? 0.35 });
+});
+const print = new Print(dot), unit = (2 * PLATE / 0.98 / 1000) * l.scale, plate = q.get('plate');
+const rows = plate ? plate.split(';').map((r) => { const [name, text] = r.includes('|') ? r.split('|') : [null, r]; return { name, text }; }) : [];
+print.set({ rows, label: q.get('label') ?? '', across: 700 * unit, whole: 1000 * unit, unit, least: 13, large: l.plate * 0.088 });
+const seat = l.seats[people.findIndex((p) => p[0] === speaker)] ?? l.guest;
+const things = [...l.things, ...l.seats.map((s) => ({ name: 'setting', ...s })), { name: 'talking', ...l.guest }, { name: 'tap', ...l.spoon }];
+things.sort((a, b) => (a.under ? 0 : 1) - (b.under ? 0 : 1));
+const lx = seat.x * 0.62, ly = seat.y * 0.62;
+const t0 = performance.now();
+stage.draw({ middle: l.middle, scale: l.scale, lamp: [+(q.get('lx') ?? lx), +(q.get('ly') ?? ly), 2.5], second: [l.guest.x, l.guest.y - 8, plate ? 1.15 : 0.25], reach: 36, dusk: [0.115, 0.155, 0.26], warm: [1.0, 0.82, 0.58], dye: [0.026, 0.045, 0.135], thread: 3, words, stitches: new Float32Array(stitches), things, ink: [{ block: print, x: l.guest.x, y: l.guest.y, wide: 1000 * unit / l.scale, high: 1000 * unit / l.scale, there: 1 }], rings: [] });
+stage.gl.finish(); console.log('drawn in', Math.round(performance.now() - t0), 'ms', JSON.stringify({ scale: l.scale, W: l.W, H: l.H, size: l.size, seats: l.seats.map((s) => s.edge + (s.cutlery ? '+' : '')).join() }));
+document.title = 'ready';
+</script>

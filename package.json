@@ -1,0 +1,15 @@
+{
+  "name": "never-mind",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tablecloth of words for a Deaf guest at a hearing family's table.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  }
+}

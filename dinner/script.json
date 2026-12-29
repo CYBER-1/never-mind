@@ -1,0 +1,81 @@
+{
+  "people": {
+    "jo":   {"card": "Grandma", "seat": "top-left",   "mix": {"af_sarah": 0.45, "bf_emma": 0.3, "af_heart": 0.25}, "pitch": 0.92, "speed": 0.86, "shake": 0.9, "pan": -0.35, "far": 1.25},
+    "ray":  {"card": "Ray",     "seat": "right",      "mix": {"am_onyx": 0.6, "am_fenrir": 0.4}, "pitch": 0.93, "speed": 1.04, "shake": 0.0, "pan": 0.75, "far": 0.9},
+    "dana": {"card": "Mom",     "seat": "left",       "mix": {"af_bella": 0.75, "af_aoede": 0.25}, "pitch": 0.97, "speed": 1.06, "shake": 0.0, "pan": -0.8, "far": 0.8},
+    "theo": {"card": "Theo",    "seat": "top",        "mix": {"am_liam": 0.6, "am_puck": 0.4}, "pitch": 1.13, "speed": 1.05, "shake": 0.0, "pan": 0.05, "far": 1.35},
+    "nia":  {"card": "Nia",     "seat": "top-right",  "mix": {"af_nova": 0.6, "af_sky": 0.4}, "pitch": 1.05, "speed": 1.05, "shake": 0.0, "pan": 0.45, "far": 1.2}
+  },
+  "scenes": [
+    {"name": "hello", "lines": [
+      {"id": "h1", "who": "ray",  "after": 0.6, "text": "Ray. I'm the uncle. I'm here for the potatoes."},
+      {"id": "h2", "who": "jo",   "after": 0.9, "text": "Josephine. I'm the grandmother. Is this thing on?"},
+      {"id": "h3", "who": "dana", "after": 0.9, "text": "Dana. And Theo, elbows off the table, please."},
+      {"id": "h4", "who": "theo", "after": 0.8, "text": "Theo. That's it. That was my whole speech."},
+      {"id": "h5", "who": "nia",  "after": 0.8, "text": "Nia. I brought the pie, so be nice to me."}
+    ]},
+    {"name": "potatoes", "lines": [
+      {"id": "p1", "who": "dana", "after": 1.2, "text": "Careful, the dish is hot."},
+      {"id": "p2", "who": "ray",  "after": 0.35, "text": "Who made these potatoes?"},
+      {"id": "p3", "who": "jo",   "after": 0.3, "text": "I made the potatoes."},
+      {"id": "p4", "who": "ray",  "after": 0.25, "text": "I'm only asking because they're good."},
+      {"id": "p5", "who": "nia",  "after": 0.3, "text": "He thought they were mine."},
+      {"id": "p6", "who": "theo", "after": -0.35, "text": "Nobody thought they were yours."},
+      {"id": "l1", "laugh": "small", "after": -0.1},
+      {"id": "p7", "who": "dana", "after": -0.5, "text": "Ray, tell them about the dentist."},
+      {"id": "p8", "who": "ray",  "after": 0.3, "text": "Oh, the dentist. So, he looks in my mouth, and he says nothing."},
+      {"id": "p9", "who": "ray",  "after": 0.45, "text": "Then he goes and gets his assistant."},
+      {"id": "p10", "who": "theo", "after": 0.15, "text": "Oh, no."},
+      {"id": "p11", "who": "ray", "after": 0.2, "text": "Then the two of them go and get the lady from the front desk."},
+      {"id": "l2", "laugh": "big", "after": 0.12},
+      {"id": "p12", "who": "nia", "after": -1.1, "text": "Did she take a picture?"},
+      {"id": "p13", "who": "ray", "after": 0.25, "text": "She took two."},
+      {"id": "l3", "laugh": "middle", "after": 0.05}
+    ]},
+    {"name": "house", "lines": [
+      {"id": "n1", "who": "jo",   "after": 0.9, "text": "While you're all chewing, I'm selling the house."},
+      {"id": "n2", "who": "dana", "after": 1.0, "text": "You're what?"},
+      {"id": "n3", "who": "theo", "after": -0.3, "text": "This house?"},
+      {"id": "n4", "who": "jo",   "after": 0.35, "text": "In the spring. The stairs and I aren't speaking anymore."},
+      {"id": "n5", "who": "nia",  "after": 0.25, "text": "But where will you go?"},
+      {"id": "n6", "who": "jo",   "after": 0.3, "text": "Maple Street. There's a garden, and a man who plays cards."},
+      {"id": "n7", "who": "ray",  "after": 0.3, "text": "What man?"},
+      {"id": "n8", "who": "jo",   "after": 0.3, "text": "Eat your potatoes, Raymond."},
+      {"id": "l4", "laugh": "middle", "after": 0.05},
+      {"id": "n9", "who": "dana", "after": -0.6, "text": "And what about the piano?"},
+      {"id": "n10", "who": "jo",  "after": 0.35, "text": "Somebody has to take the piano."},
+      {"id": "n11", "who": "theo", "after": 0.25, "text": "Not me."},
+      {"id": "n12", "who": "ray", "after": -0.25, "text": "I live on the third floor."},
+      {"id": "n13", "who": "nia", "after": -0.7, "text": "I have a cat."},
+      {"id": "n14", "who": "dana", "after": 1.1, "text": "Hm? Oh, never mind, honey. I'll tell you later."}
+    ]},
+    {"name": "gravy", "lines": [
+      {"id": "g1", "who": "ray",  "after": 1.0, "text": "Is there any gravy left?"},
+      {"id": "g2", "who": "dana", "after": 0.3, "text": "Behind the bread."},
+      {"id": "g3", "who": "theo", "after": 0.3, "text": "Who hides gravy behind the bread?"},
+      {"id": "g4", "who": "dana", "after": 0.2, "text": "I wasn't hiding it. I was protecting it."},
+      {"id": "g5", "who": "ray",  "after": 0.25, "text": "From who?"},
+      {"id": "g6", "who": "jo",   "after": 0.3, "text": "From you, Raymond."},
+      {"id": "l7", "laugh": "small", "after": 0.05},
+      {"id": "g7", "who": "nia",  "after": 0.2, "text": "Can somebody pass the green beans?"},
+      {"id": "g8", "who": "theo", "after": 0.3, "text": "There were green beans?"},
+      {"id": "g9", "who": "dana", "after": 0.25, "text": "There still are. That's the problem."},
+      {"id": "g10", "who": "ray", "after": 0.6, "text": "I had a green bean once. Nineteen eighty four."},
+      {"id": "g11", "who": "theo", "after": 0.3, "text": "Did it have a name?"}
+    ]},
+    {"name": "hold", "lines": [
+      {"id": "w1", "who": "nia",  "after": 0.1, "text": "Wait. Hold on, everybody."},
+      {"id": "w2", "who": "dana", "after": 0.35, "text": "Go ahead, honey."}
+    ]},
+    {"name": "piano", "lines": [
+      {"id": "s1", "who": "ray",  "after": 0.3, "text": "You? What do you want with a piano?"},
+      {"id": "l5", "laugh": "big", "after": 0.5},
+      {"id": "s2", "who": "jo",   "after": -0.7, "text": "Sold."}
+    ]},
+    {"name": "anything", "lines": [
+      {"id": "s3", "who": "ray",  "after": 0.5, "text": "Well. That settles it."},
+      {"id": "l6", "laugh": "middle", "after": 0.05},
+      {"id": "s4", "who": "jo",   "after": -0.4, "text": "Finally, somebody with sense."}
+    ]}
+  ]
+}

@@ -200,7 +200,7 @@ def china(picture=None, size=1.0, tint=(0.86, 0.85, 0.82)):
         c = m.add("TexCoord").outputs["Object"]
         c = m.add("Mapping", {"Vector": c, "Scale": (1 / size, 1 / size, 1), "Location": (0.5, 0.5, 0)}).outputs[0]
         img = m.add("TexImage", {"Vector": c}, image=bpy.data.images.load(str(picture)), extension="EXTEND", interpolation="Cubic")
-        deep = m.add("Gamma", {"Color": img.outputs["Color"], "Gamma": 1.7})                    # the ink sinks into the glaze
+        deep = m.add("Gamma", {"Color": img.outputs["Color"], "Gamma": 1.25})                    # the ink sinks into the glaze
         ink = m.add("MixRGB", {"Fac": 1.0, "Color1": (*tint, 1), "Color2": deep.outputs[0]}, blend_type="MULTIPLY")
         m.set(Base_Color=ink.outputs[0])
     else:

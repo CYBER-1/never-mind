@@ -38,7 +38,7 @@ export function layTable(width, height, count, { big = 1 } = {}) {
   if (height < 480) Object.assign(glass, { x: PLATE + 8, y: guest.y - 8 });
   for (const s of seats) if (!s.cutlery) s.crop = [0.5 - 13.75 / 58, 0.5 + 15.2 / 58];      // no room for forks: only the plate
   things.push({ name: 'glass', ...glass, turn: 0, above: true });
-  const spoon = { x: glass.x + (phone ? 6 : 8.5), y: glass.y + (phone ? 9 : 9.5), turn: -0.12 };
+  const spoon = { x: glass.x + (phone ? 6 : 8.5), y: glass.y + (phone ? 7 : 9.5), turn: -0.12 };
 
   const size = Math.round(Math.min(46, Math.max(24, (phone ? width * 0.066 : Math.min(width * 0.03, height * 0.049)))) * big);
   return { width, height, scale, middle, plate, W, H, guest, seats, things, glass, spoon, size, phone, column: Math.min(width - (phone ? 96 : 60), size * (phone ? 10.4 : 10.8)) };

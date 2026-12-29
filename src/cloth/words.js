@@ -4,14 +4,14 @@
 
 export const FACES = {
   cloth: { family: "'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif", weight: 640, lead: 1.2 },
-  name: { family: "Yellowtail, cursive", weight: 400, lead: 1.2 },
+  name: { family: "Yellowtail, cursive", weight: 400, lead: 1.2, over: 0.42 },
   plate: { family: "'Libre Caslon Text', Georgia, serif", weight: 500, lead: 1.28 },
 };
 
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(2, Math.ceil(w)); c.height = Math.max(2, Math.ceil(h)); return c; };
 let ruler;
-const measure = (font, text) => { ruler ??= sheet(2, 2).getContext('2d'); ruler.font = font; return ruler.measureText(text).width; };
-const fontOf = (face, size) => `${face.weight} ${size}px ${face.family}`;
+export const measure = (font, text) => { ruler ??= sheet(2, 2).getContext('2d'); ruler.font = font; return ruler.measureText(text).width; };
+export const fontOf = (face, size) => `${face.weight} ${size}px ${face.family}`;
 
 // Fills lines from the left. The words that already stand never move when another one is added.
 export function breakLines(words, font, space, most) {
@@ -31,7 +31,7 @@ export function breakLines(words, font, space, most) {
 export class Saying {
   constructor(size, most, dot, face = FACES.cloth) {
     Object.assign(this, { size, most, dot, face, version: 0, words: [], canvas: sheet(2, 2), wide: 0, high: 0, moving: true });
-    this.pad = Math.ceil(size * 0.3);
+    this.pad = Math.ceil(size * (face.over ?? 0.3));
   }
 
   // words: [{ text, at }] with the moment (ms) at which each one came
@@ -59,6 +59,7 @@ export class Saying {
     g.setTransform(dot, 0, 0, dot, pad * dot, pad * dot);
     g.globalCompositeOperation = 'lighter';
     g.font = fontOf(this.face, size); g.textBaseline = 'alphabetic';
+    const edge = this.face.over ?? 0.13;
     let moving = false;
     this.lines.forEach((line, i) => {
       const y = i * size * this.face.lead;
@@ -66,7 +67,7 @@ export class Saying {
         const come = Math.min(1, Math.max(0, (now - word.at) / 260));
         if (come < 1) moving = true;
         g.fillStyle = '#f00'; g.fillText(word.text, word.x, y + size * 0.94);
-        g.fillStyle = `rgb(0,${Math.round(255 * come)},0)`; g.fillRect(word.x - size * 0.13, y - 0.5, word.wide + size * 0.26, size * this.face.lead + 1);
+        g.fillStyle = `rgb(0,${Math.round(255 * come)},0)`; g.fillRect(word.x - size * edge, y - 0.5, word.wide + size * edge * 2, size * this.face.lead + 1);
       }
     });
     this.moving = moving;

@@ -163,3 +163,35 @@ test('after the dinner nothing is left', () => {
   say(t, 'jo', 'Sold.', 1, 2); t.laughed(2.1, 2.5); t.clear();
   assert.equal(t.lines.length, 0); assert.equal(t.show(3), null); assert.equal(t.lamp, null);
 });
+
+test('the one who tells it laughs first: the line still counts, and it is served whole', () => {
+  const t = lay();
+  say(t, 'ray', 'Then he gets his assistant.', 1, 3);
+  say(t, 'theo', 'Oh, no.', 3.1, 3.8);
+  t.heard({ id: 'j', from: 4, to: 6, text: 'Then the two of them go and get', final: false, who: 'ray' }, 6);
+  t.take();
+  assert.equal(t.laughed(5.2, 6.1).who, 'ray');
+  assert.equal(t.plate, null);
+  t.heard({ id: 'j', from: 4, to: 7, text: 'Then the two of them go and get the lady from the front desk.', final: true, who: 'ray' }, 7.1);
+  t.tick(7.2);
+  assert.match(t.show(7.2).rows[0].text, /front desk\.$/);
+});
+
+test('a second laugh right after the first belongs to the next line', () => {
+  const t = lay();
+  say(t, 'nia', 'Did she take a picture?', 1, 2.4);
+  say(t, 'ray', 'She took two.', 2.6, 3.5);
+  t.laughed(0.8, 1);
+  t.laughed(3.8, 4.3); t.tick(4.4);
+  assert.equal(t.show(4.5).rows[0].text, 'She took two.');
+});
+
+test('the first words of somebody new wait until the light has moved', () => {
+  const t = lay();
+  t.light('ray', false, 2);
+  assert.equal(t.voice(6, 6.3), null);
+  t.light('nia', false, 5.9);
+  assert.equal(t.voice(6, 6.6), 'nia');
+  t.light('ray', false, 2);
+  assert.equal(t.voice(6, 6.9), 'ray');
+});

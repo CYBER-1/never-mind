@@ -1,0 +1,519 @@
+{
+ "hello": {
+  "seconds": 17.292,
+  "events": [
+   {
+    "id": "h1",
+    "who": "ray",
+    "text": "Ray. I'm the uncle. I'm here for the potatoes.",
+    "from": 1.0,
+    "to": 3.59
+   },
+   {
+    "id": "h2",
+    "who": "jo",
+    "text": "Josephine. I'm the grandmother. Is this thing on?",
+    "from": 4.49,
+    "to": 7.267
+   },
+   {
+    "id": "h3",
+    "who": "dana",
+    "text": "Dana. And Theo, elbows off the table, please.",
+    "from": 8.167,
+    "to": 10.873
+   },
+   {
+    "id": "h4",
+    "who": "theo",
+    "text": "Theo. That's it. That was my whole speech.",
+    "from": 11.673,
+    "to": 13.544
+   },
+   {
+    "id": "h5",
+    "who": "nia",
+    "text": "Nia. I brought the pie, so be nice to me.",
+    "from": 14.344,
+    "to": 16.492
+   }
+  ]
+ },
+ "dinner": {
+  "seconds": 61.915,
+  "events": [
+   {
+    "id": "p1",
+    "who": "dana",
+    "text": "Careful, the dish is hot.",
+    "from": 1.6,
+    "to": 2.846
+   },
+   {
+    "id": "p2",
+    "who": "ray",
+    "text": "Who made these potatoes?",
+    "from": 3.196,
+    "to": 4.643
+   },
+   {
+    "id": "p3",
+    "who": "jo",
+    "text": "I made the potatoes.",
+    "from": 4.943,
+    "to": 6.441
+   },
+   {
+    "id": "p4",
+    "who": "ray",
+    "text": "I'm only asking because they're good.",
+    "from": 6.691,
+    "to": 8.755
+   },
+   {
+    "id": "p5",
+    "who": "nia",
+    "text": "He thought they were mine.",
+    "from": 9.055,
+    "to": 10.375
+   },
+   {
+    "id": "p6",
+    "who": "theo",
+    "text": "Nobody thought they were yours.",
+    "from": 10.025,
+    "to": 11.455
+   },
+   {
+    "id": "l1",
+    "laugh": "nia",
+    "from": 11.355,
+    "to": 12.355
+   },
+   {
+    "id": "l1",
+    "laugh": "dana",
+    "from": 11.535,
+    "to": 12.493
+   },
+   {
+    "id": "p7",
+    "who": "dana",
+    "text": "Ray, tell them about the dentist.",
+    "from": 11.993,
+    "to": 13.601
+   },
+   {
+    "id": "p8",
+    "who": "ray",
+    "text": "Oh, the dentist. So, he looks in my mouth, and he says nothing.",
+    "from": 13.901,
+    "to": 17.361
+   },
+   {
+    "id": "p9",
+    "who": "ray",
+    "text": "Then he goes and gets his assistant.",
+    "from": 17.811,
+    "to": 19.702
+   },
+   {
+    "id": "p10",
+    "who": "theo",
+    "text": "Oh, no.",
+    "from": 19.852,
+    "to": 20.564
+   },
+   {
+    "id": "p11",
+    "who": "ray",
+    "text": "Then the two of them go and get the lady from the front desk.",
+    "from": 20.764,
+    "to": 23.793
+   },
+   {
+    "id": "l2",
+    "laugh": "theo",
+    "from": 23.913,
+    "to": 25.749
+   },
+   {
+    "id": "l2",
+    "laugh": "nia",
+    "from": 24.033,
+    "to": 26.073
+   },
+   {
+    "id": "l2",
+    "laugh": "dana",
+    "from": 24.163,
+    "to": 26.479
+   },
+   {
+    "id": "l2",
+    "laugh": "jo",
+    "from": 24.263,
+    "to": 27.663
+   },
+   {
+    "id": "l2",
+    "laugh": "theo",
+    "from": 25.913,
+    "to": 27.313
+   },
+   {
+    "id": "p12",
+    "who": "nia",
+    "text": "Did she take a picture?",
+    "from": 26.563,
+    "to": 27.987
+   },
+   {
+    "id": "p13",
+    "who": "ray",
+    "text": "She took two.",
+    "from": 28.237,
+    "to": 29.149
+   },
+   {
+    "id": "l3",
+    "laugh": "nia",
+    "from": 29.199,
+    "to": 30.773
+   },
+   {
+    "id": "l3",
+    "laugh": "theo",
+    "from": 29.299,
+    "to": 31.027
+   },
+   {
+    "id": "l3",
+    "laugh": "jo",
+    "from": 29.499,
+    "to": 31.899
+   },
+   {
+    "id": "n1",
+    "who": "jo",
+    "text": "While you're all chewing, I'm selling the house.",
+    "from": 32.799,
+    "to": 35.15
+   },
+   {
+    "id": "n2",
+    "who": "dana",
+    "text": "You're what?",
+    "from": 36.15,
+    "to": 36.733
+   },
+   {
+    "id": "n3",
+    "who": "theo",
+    "text": "This house?",
+    "from": 36.433,
+    "to": 37.198
+   },
+   {
+    "id": "n4",
+    "who": "jo",
+    "text": "In the spring. The stairs and I aren't speaking anymore.",
+    "from": 37.548,
+    "to": 40.579
+   },
+   {
+    "id": "n5",
+    "who": "nia",
+    "text": "But where will you go?",
+    "from": 40.829,
+    "to": 42.065
+   },
+   {
+    "id": "n6",
+    "who": "jo",
+    "text": "Maple Street. There's a garden, and a man who plays cards.",
+    "from": 42.365,
+    "to": 46.109
+   },
+   {
+    "id": "n7",
+    "who": "ray",
+    "text": "What man?",
+    "from": 46.409,
+    "to": 47.123
+   },
+   {
+    "id": "n8",
+    "who": "jo",
+    "text": "Eat your potatoes, Raymond.",
+    "from": 47.423,
+    "to": 49.156
+   },
+   {
+    "id": "l4",
+    "laugh": "theo",
+    "from": 49.206,
+    "to": 50.81
+   },
+   {
+    "id": "l4",
+    "laugh": "nia",
+    "from": 49.356,
+    "to": 50.756
+   },
+   {
+    "id": "l4",
+    "laugh": "dana",
+    "from": 49.406,
+    "to": 50.912
+   },
+   {
+    "id": "n9",
+    "who": "dana",
+    "text": "And what about the piano?",
+    "from": 50.312,
+    "to": 51.443
+   },
+   {
+    "id": "n10",
+    "who": "jo",
+    "text": "Somebody has to take the piano.",
+    "from": 51.793,
+    "to": 53.81
+   },
+   {
+    "id": "n11",
+    "who": "theo",
+    "text": "Not me.",
+    "from": 54.06,
+    "to": 54.838
+   },
+   {
+    "id": "n12",
+    "who": "ray",
+    "text": "I live on the third floor.",
+    "from": 54.588,
+    "to": 56.097
+   },
+   {
+    "id": "n13",
+    "who": "nia",
+    "text": "I have a cat.",
+    "from": 55.397,
+    "to": 56.387
+   },
+   {
+    "id": "n14",
+    "who": "dana",
+    "text": "Hm? Oh, never mind, honey. I'll tell you later.",
+    "from": 57.487,
+    "to": 60.315
+   }
+  ]
+ },
+ "gravy": {
+  "seconds": 22.879,
+  "events": [
+   {
+    "id": "g1",
+    "who": "ray",
+    "text": "Is there any gravy left?",
+    "from": 1.4,
+    "to": 2.818
+   },
+   {
+    "id": "g2",
+    "who": "dana",
+    "text": "Behind the bread.",
+    "from": 3.118,
+    "to": 3.926
+   },
+   {
+    "id": "g3",
+    "who": "theo",
+    "text": "Who hides gravy behind the bread?",
+    "from": 4.226,
+    "to": 5.904
+   },
+   {
+    "id": "g4",
+    "who": "dana",
+    "text": "I wasn't hiding it. I was protecting it.",
+    "from": 6.104,
+    "to": 8.221
+   },
+   {
+    "id": "g5",
+    "who": "ray",
+    "text": "From who?",
+    "from": 8.471,
+    "to": 9.155
+   },
+   {
+    "id": "g6",
+    "who": "jo",
+    "text": "From you, Raymond.",
+    "from": 9.455,
+    "to": 10.657
+   },
+   {
+    "id": "l7",
+    "laugh": "nia",
+    "from": 10.707,
+    "to": 11.659
+   },
+   {
+    "id": "l7",
+    "laugh": "theo",
+    "from": 10.807,
+    "to": 12.08
+   },
+   {
+    "id": "g7",
+    "who": "nia",
+    "text": "Can somebody pass the green beans?",
+    "from": 12.28,
+    "to": 14.243
+   },
+   {
+    "id": "g8",
+    "who": "theo",
+    "text": "There were green beans?",
+    "from": 14.543,
+    "to": 15.673
+   },
+   {
+    "id": "g9",
+    "who": "dana",
+    "text": "There still are. That's the problem.",
+    "from": 15.923,
+    "to": 17.643
+   },
+   {
+    "id": "g10",
+    "who": "ray",
+    "text": "I had a green bean once. Nineteen eighty four.",
+    "from": 18.243,
+    "to": 20.854
+   },
+   {
+    "id": "g11",
+    "who": "theo",
+    "text": "Did it have a name?",
+    "from": 21.154,
+    "to": 22.079
+   }
+  ]
+ },
+ "hold": {
+  "seconds": 4.154,
+  "events": [
+   {
+    "id": "w1",
+    "who": "nia",
+    "text": "Wait. Hold on, everybody.",
+    "from": 0.5,
+    "to": 2.244
+   },
+   {
+    "id": "w2",
+    "who": "dana",
+    "text": "Go ahead, honey.",
+    "from": 2.594,
+    "to": 3.354
+   }
+  ]
+ },
+ "piano": {
+  "seconds": 8.064,
+  "events": [
+   {
+    "id": "s1",
+    "who": "ray",
+    "text": "You? What do you want with a piano?",
+    "from": 0.7,
+    "to": 2.415
+   },
+   {
+    "id": "l5",
+    "laugh": "ray",
+    "from": 2.915,
+    "to": 4.36
+   },
+   {
+    "id": "l5",
+    "laugh": "nia",
+    "from": 2.965,
+    "to": 5.005
+   },
+   {
+    "id": "l5",
+    "laugh": "theo",
+    "from": 3.015,
+    "to": 4.615
+   },
+   {
+    "id": "l5",
+    "laugh": "dana",
+    "from": 3.065,
+    "to": 5.381
+   },
+   {
+    "id": "l5",
+    "laugh": "jo",
+    "from": 3.415,
+    "to": 6.415
+   },
+   {
+    "id": "l5",
+    "laugh": "ray",
+    "from": 4.115,
+    "to": 5.893
+   },
+   {
+    "id": "s2",
+    "who": "jo",
+    "text": "Sold.",
+    "from": 5.715,
+    "to": 6.464
+   }
+  ]
+ },
+ "anything": {
+  "seconds": 6.847,
+  "events": [
+   {
+    "id": "s3",
+    "who": "ray",
+    "text": "Well. That settles it.",
+    "from": 0.9,
+    "to": 1.994
+   },
+   {
+    "id": "l6",
+    "laugh": "dana",
+    "from": 2.044,
+    "to": 3.549
+   },
+   {
+    "id": "l6",
+    "laugh": "theo",
+    "from": 2.124,
+    "to": 3.851
+   },
+   {
+    "id": "l6",
+    "laugh": "nia",
+    "from": 2.244,
+    "to": 3.196
+   },
+   {
+    "id": "s4",
+    "who": "jo",
+    "text": "Finally, somebody with sense.",
+    "from": 3.451,
+    "to": 5.247
+   }
+  ]
+ }
+}

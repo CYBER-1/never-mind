@@ -126,11 +126,12 @@ export class Table {
     return out;
   }
 
-  // Everybody laughs. The line that did it is the last one that had begun before the laugh.
+  // Everybody laughs. The line that did it is the last one that had begun before the laugh, unless
+  // it began only just before and goes on: then it is already an answer to the joke.
   laughed(from, now) {
-    const line = this.lines.findLast((l) => l.who !== 'sound' && l.from < from - 0.25 && l.to < from + 1.1);
+    const line = this.lines.findLast((l) => l.who !== 'sound' && l.from < from - 0.25 && (l.to < from + 1.1 || l.from < from - 0.9));
     if (!line || from - line.to > this.patience.topic) return null;
-    if (!line.laugh) { line.laugh = true; this.serve('laugh', [line], now); }
+    if (!line.laugh) { line.laugh = true; this.joke = { line, at: now }; this.tick(now); }
     return line;
   }
 
@@ -140,7 +141,15 @@ export class Table {
     this.lines.push({ id: `l${++this.count}`, who: 'sound', kind: name, parts: [], from: now, to: now, words: text.split(' ').map((t) => ({ text: t, at: now })), text, final: true });
   }
 
-  light(who, together) { this.lamp = who; this.together = together; }
+  // The light says who is speaking. turn: when they began.
+  light(who, together, turn = null, sure = true) { this.lamp = who; this.together = together; this.turn = turn; this.sure = sure; }
+
+  // Whose words are these, that began at `from`? In the first moments the light may still be on
+  // the one who spoke before. Then it is better to wait.
+  voice(from, now) {
+    if (this.lamp === null || this.lamp === '?') return null;
+    return this.turn === null || this.turn > from - 0.35 || now - from > (this.sure ? 0.8 : 1.5) ? this.lamp : null;
+  }
 
   serve(kind, lines, now) {
     if (this.floor.state !== 'open') { this.floor.waiting = { kind, lines }; return; }       // the guest's own words lie there now
@@ -185,6 +194,9 @@ export class Table {
 
   tap(now) { this.floor.taps++; this.floor.tapped = now; this.emit('tap', { loud: this.floor.taps > 1 }); }
 
+  // The talk has stopped for a moment. Whoever speaks now has noticed the guest.
+  paused(from) { const f = this.floor; if (f.taps && from > f.tapped) f.paused = true; }
+
   hold(now) { const f = this.floor; if (f.state === 'closing') { f.state = 'held'; f.closes = null; f.since = now; } }
 
   say(when) { const f = this.floor; if (!f.text) return; f.state = 'closing'; f.closes = when; f.opened = f.how === 'typed' ? null : (f.opened ?? when); }
@@ -197,7 +209,7 @@ export class Table {
   tick(now) {
     const f = this.floor, p = this.patience;
     if (f.state === 'mine' && f.how === 'signed') {
-      if (f.taps === 1 && now - f.tapped > p.tap && this.busy(now)) this.tap(now);
+      if (f.taps === 1 && !f.paused && now - f.tapped > p.tap && this.busy(now)) this.tap(now);
       if (!f.taps && now - f.since < 6 && this.busy(now)) this.tap(now);
       if (f.still !== null && now - f.still > p.settle) { if (f.text && f.final !== false) this.say(now + p.ring); else if (!f.text && now - f.still > 4) this.release(now); }
     }
@@ -210,6 +222,8 @@ export class Table {
       f.line = line;
       this.emit('speak', { text: f.text, line });
     }
+    // The line is served when it is finished, or a little later if it goes on.
+    if (this.joke && (this.joke.line.final || now - this.joke.at > 1.6)) { const { line } = this.joke; this.joke = null; this.serve('laugh', [line], now); }
     const stay = this.plate && p[this.plate.kind];
     if (stay && now - this.plate.since > stay) this.plate = null;
   }
@@ -243,5 +257,5 @@ export class Table {
   }
 
   // Nothing of the evening is kept.
-  clear() { this.lines = []; this.plate = null; this.drop(); this.lamp = null; this.together = false; }
+  clear() { this.lines = []; this.plate = this.joke = null; this.drop(); this.lamp = null; this.together = false; }
 }

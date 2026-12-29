@@ -148,6 +148,7 @@ export class Stage {
   draw(scene) {
     const { gl, view } = this, { middle, scale, lamp, reach } = scene;
     this.frame = (this.frame ?? 0) + 1;
+    const camera = scene.camera ?? [0, 0, 1];
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(this.square);
 
@@ -158,20 +159,20 @@ export class Stage {
       gl.bindVertexArray(this.sews);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.sewing);
       gl.bufferData(gl.ARRAY_BUFFER, scene.stitches, gl.DYNAMIC_DRAW);
-      this.use('stitch', { uView: view });
+      this.use('stitch', { uView: view, uCamera: camera, uThick: scene.thick ? 2.5 : 1.55 });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, scene.stitches.length / 8);
       gl.bindVertexArray(this.square);
     }
     for (const w of scene.words) {
       if (w.there <= 0.004) continue;
-      this.use('woven', { uBlock: this.block(w.block), uView: view, uBox: [w.x, w.y, w.w, w.h], uTurn: [Math.cos(w.turn ?? 0), Math.sin(w.turn ?? 0)], uColour: w.colour, uThere: w.there, uThread: scene.thread });
+      this.use('woven', { uBlock: this.block(w.block), uView: view, uCamera: camera, uBox: [w.x, w.y, w.w, w.h], uTurn: [Math.cos(w.turn ?? 0), Math.sin(w.turn ?? 0)], uColour: w.colour, uThere: w.there, uThread: scene.thread });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets.light.frame);
     gl.disable(gl.BLEND);
-    const second = scene.second ?? [0, 0, 0], all = { uView: view, uMiddle: middle, uScale: scale, uLamp: lamp, uSecond: second, uReach: reach };
-    this.use('cloth', { ...all, uDot: [1 / this.canvas.width, 1 / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
+    const second = scene.second ?? [0, 0, 0], all = { uView: view, uCamera: camera, uMiddle: middle, uScale: scale, uLamp: lamp, uSecond: second, uReach: reach };
+    this.use('cloth', { ...all, uDot: [camera[2] / this.canvas.width, camera[2] / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.BLEND);

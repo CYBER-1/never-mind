@@ -13,7 +13,7 @@ const at = (r, t) => [500 + r * Math.sin(t), 500 - r * Math.cos(t)];       // t 
 const n = (v) => v.toFixed(2);
 const path = (points, close = false) => 'M' + points.map((p) => p.map(n).join(' ')).join('L') + (close ? 'Z' : '');
 const line = (points, w, o = 1) => `<path d="${path(points)}" stroke-width="${w}" opacity="${o}"/>`;
-const solid = (points, o = 1) => `<path d="${path(points, true)}" fill="#0c2a86" stroke="none" opacity="${o}"/>`;
+const solid = (points, o = 1) => `<path d="${path(points, true)}" fill="#0d30a5" stroke="none" opacity="${o}"/>`;
 const ring = (r, w, o = 1) => `<circle cx="500" cy="500" r="${r}" stroke-width="${w}" opacity="${o}"/>`;
 
 // A leaf from its foot, in a direction, hatched on its dark side like an engraving.
@@ -40,11 +40,11 @@ function flower(x, y, r, petals, turn = 0) {
     for (let i = -3; i <= 3; i++) s += line([[x + Math.sin(a + i * 0.09) * r * 0.3, y - Math.cos(a + i * 0.09) * r * 0.3], [x + Math.sin(a + i * 0.115) * r * (0.78 - Math.abs(i) * 0.06), y - Math.cos(a + i * 0.115) * r * (0.78 - Math.abs(i) * 0.06)]], 1.05, 0.85);
   }
   s += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.27)}" fill="#fff" stroke-width="1.5"/>`;
-  for (let i = 0; i < 12; i++) { const a = random(TAU), q = r * 0.2 * Math.sqrt(random()); s += `<circle cx="${n(x + q * Math.cos(a))}" cy="${n(y + q * Math.sin(a))}" r="1.5" fill="#0c2a86" stroke="none"/>`; }
+  for (let i = 0; i < 12; i++) { const a = random(TAU), q = r * 0.2 * Math.sqrt(random()); s += `<circle cx="${n(x + q * Math.cos(a))}" cy="${n(y + q * Math.sin(a))}" r="1.5" fill="#0d30a5" stroke="none"/>`; }
   return s;
 }
 
-const berry = (x, y, r) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#0c2a86" stroke="none"/><circle cx="${n(x - r * 0.32)}" cy="${n(y - r * 0.34)}" r="${n(r * 0.3)}" fill="#fff" stroke="none"/>`;
+const berry = (x, y, r) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="#0d30a5" stroke="none"/><circle cx="${n(x - r * 0.32)}" cy="${n(y - r * 0.34)}" r="${n(r * 0.3)}" fill="#fff" stroke="none"/>`;
 
 // The garland runs round the rim and leaves a gap at the top for a ribbon.
 function garland(gap) {
@@ -80,9 +80,9 @@ function ribbon(half) {
   return s;
 }
 
-const beads = (r, k, size) => Array.from({ length: k }, (_, i) => { const [x, y] = at(r, (i / k) * TAU); return `<circle cx="${n(x)}" cy="${n(y)}" r="${size}" fill="#0c2a86" stroke="none"/>`; }).join('');
+const beads = (r, k, size) => Array.from({ length: k }, (_, i) => { const [x, y] = at(r, (i / k) * TAU); return `<circle cx="${n(x)}" cy="${n(y)}" r="${size}" fill="#0d30a5" stroke="none"/>`; }).join('');
 const teeth = (r, k, long) => Array.from({ length: k }, (_, i) => line([at(r, (i / k) * TAU), at(r + long, (i / k) * TAU)], 1.1, 0.8)).join('');
-const sheet = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="2048" height="2048"><rect width="1000" height="1000" fill="#fff"/><g fill="none" stroke="#0c2a86" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+const sheet = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="2048" height="2048"><rect width="1000" height="1000" fill="#fff"/><g fill="none" stroke="#0d30a5" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
 
 writeFileSync(`${out}/talking.svg`, sheet(
   ring(489, 8) + ring(479, 1.6) + teeth(464, 360, 9) + ring(463, 1.5) + Array.from({ length: 13 }, (_, i) => ring(388 + i * 5.7, 1.1, 0.2)).join('') + garland(0.68) + ribbon(0.52) + ring(374, 1.4) + beads(367, 150, 2.5) + ring(360, 1.4) + ring(353, 3.4)));

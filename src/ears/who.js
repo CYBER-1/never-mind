@@ -39,6 +39,11 @@ export class Who {
     this.segment = segment;
     this.print = print;
     this.guests = new Map();                    // id → { mean, taught }
+    this.reset();
+  }
+
+  // Starts the clock again. The voices stay.
+  reset() {
     this.sound = new Float32Array(this.window);
     this.rows = new Float32Array(KEEP * BANDS); // a ring: row n lies at n % KEEP
     this.voices = new Uint8Array(KEEP);         // how many voices sounded in that row
@@ -79,6 +84,9 @@ export class Who {
     const start = this.count - this.window / ROW, frame = (r) => Math.min(frames - 1, Math.max(0, Math.round(((r - start) * ROW + 200 - OFFSET) / STEP)));
     for (let r = Math.max(0, start); r < this.count; r++) this.voices[r % KEEP] = many[frame(r)];
 
+    // Where voices were, for each tenth of a second of the last 1.5 s
+    const end = Math.floor(this.count / 10), talk = Array.from({ length: Math.min(15, end) }, (_, i, k = (end - Math.min(15, end) + i) * 10) => { let n = 0; for (let j = 0; j < 10; j++) if (this.voices[(k + j) % KEEP]) n++; return n > 4 ? 1 : 0; });
+
     // The turn that is going on: back from now to the last pause, or to where the voice changed.
     let r = this.count - 1, quiet = 0, seen = 0, voice = -1, begin = r;
     const rows = [];
@@ -94,7 +102,7 @@ export class Who {
     }
     let both = 0, lately = 0;
     for (let k = Math.max(0, this.count - Math.max(fresh, 40)); k < this.count; k++) { const v = this.voices[k % KEEP]; if (v) lately++; if (v > 1) both++; }
-    const now = { time: this.time, speaking: null, sure: false, together: lately > 12 && both > lately * 0.4, since: begin * ROW / RATE };
+    const now = { time: this.time, talk, speaking: null, sure: false, together: lately > 12 && both > lately * 0.4, since: begin * ROW / RATE };
     if (!seen) { this.lamp = null; return now; }
     if (rows.length < 36) return { ...now, speaking: this.lamp, sure: false };
     const like = this.alike(await this.numbers(rows));

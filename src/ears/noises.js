@@ -24,15 +24,19 @@ const NAMED = [
 // `sure` is how strong a laugh has to get before the page acts on it. In 1,600 test mixtures of
 // talk, dishes and laughs a limit of 0.6 found seven laughs in ten and took 3 of 100 other
 // stretches for one.
-export const LAUGH = { starts: 0.6, goes: 0.3, atLeast: 0.45, pause: 0.7, sure: 0.8 };
+export const LAUGH = { starts: 0.6, goes: 0.3, atLeast: 0.45, pause: 0.7, sure: 0.8, out: 0.5 };
 
 export class Noises {
   constructor({ sounds }) {
     this.sounds = sounds;
+    this.reset();
+  }
+
+  reset() {
     this.sound = new Float32Array(WINDOW);
     this.heard = 0;
     this.line = [];            // for every 160 ms: how sure the model is that somebody laughs
-    this.laugh = null;
+    this.laugh = this.lastEnd = null;
     this.last = new Map();     // name → when it was last reported
   }
 
@@ -69,9 +73,12 @@ export class Noises {
       }
       if (!this.laugh) return { laugh: null, ended: null };
     }
-    let last = -1;
+    // Somebody chuckles while they tell it, everybody laughs at the end, and again over the next
+    // line. So a laugh can flare up more than once, and each flare has a line of its own.
+    let last = -1, high = false;
     for (let c = Math.floor(this.laugh.from / CELL); c <= end; c++) {
       const v = this.line[c] ?? 0;
+      if (v >= LAUGH.sure && !high) { high = true; this.laugh.flare = c * CELL; } else if (v < LAUGH.out) high = false;
       if (v >= LAUGH.goes) last = c;
       if (v > this.laugh.top) this.laugh.top = v;
     }

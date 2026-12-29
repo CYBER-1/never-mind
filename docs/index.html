@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Never Mind</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1530">
+<meta name="description" content="A tablecloth that writes down what is said at dinner, for the one guest who is Deaf.">
+<meta name="claude:search" content="Never Mind is a web app for a Deaf guest at a hearing family's dinner table. A tablecloth on the screen shows who is speaking and weaves their words in front of them, serves the line that made everybody laugh on the guest's plate, brings back what was said before a &quot;never mind&quot;, and taps a glass when the guest starts to sign. It uses Sign-Speak to read signing and speech. There is a practice dinner that needs no camera.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mood="door">
+<canvas id="cloth" aria-hidden="true"></canvas>
+
+<main>
+  <section id="door">
+    <h1 class="quiet">Never Mind</h1>
+    <p id="pitch">A tablecloth for the one guest who is Deaf. It shows who is speaking and what they say. When everybody laughs, the line that did it comes to your plate. When you sign, a spoon taps a glass and the table waits for you.</p>
+    <div class="cards">
+      <button class="card first" id="practice" type="button"><b>Sit down to a practice dinner</b><span>Two minutes. No camera, no account.</span></button>
+      <button class="card" id="real" type="button"><b>Set your own table</b><span>Your family, your camera, your microphone.</span></button>
+    </div>
+    <button class="plain" id="how" type="button">How it works, and what it can’t do</button>
+  </section>
+
+  <section id="dinner" hidden aria-label="The table">
+    <button id="plate" type="button" hidden></button>
+    <p id="served" class="quiet" role="status" aria-live="assertive"></p>
+    <div id="note" class="paper" hidden><p id="noteText"></p><div id="choices"></div>
+      <form id="sayForm" hidden><label class="quiet" for="sayText">Type what you want said</label><input id="sayText" autocomplete="off" placeholder="or type something else" maxlength="160"><button type="submit">Say it</button></form></div>
+    <nav id="bar" aria-label="At the table">
+      <button type="button" id="type">Type</button><button type="button" id="open">List</button><button type="button" id="sound" aria-pressed="true">Sound</button><button type="button" id="leave">Leave</button>
+    </nav>
+    <aside id="list" hidden aria-label="Everything said so far"><header><h2>Said so far</h2><div class="sizes" role="group" aria-label="Size of the words"><button type="button" data-size="-0.15" aria-label="Smaller words">A</button><button type="button" data-size="0.15" aria-label="Larger words"><big>A</big></button></div><button type="button" id="shut">Close</button></header><ol id="log" role="log" aria-label="What is said at the table"></ol></aside>
+  </section>
+</main>
+
+<dialog id="about" class="sheet" aria-label="How it works"></dialog>
+<dialog id="setup" class="sheet" aria-label="Set your own table"></dialog>
+<noscript>Never Mind needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

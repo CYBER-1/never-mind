@@ -25,6 +25,7 @@ in vec2 uv;
 layout(location = 0) out vec4 byLamp;
 layout(location = 1) out vec4 byDusk;
 uniform vec2 uView, uMiddle, uDot;      // the window in css pixels, where the table's middle is, one device pixel
+uniform vec3 uCamera;                   // the film moves over the table: by how much, and how close
 uniform float uScale, uReach, uThread;  // css pixels per cm, how far the lamp reaches, a thread's width in css pixels
 uniform vec3 uLamp, uSecond, uDye;       // the lamp over whoever speaks, and a small light at the guest's plate
 uniform vec4 uWave;                     // shaking the cloth out: x, y, how far the wave has come, how high it is
@@ -41,7 +42,7 @@ float crease(float x, float wander) {
   return side * -near * exp(-near * near * 0.75) * 0.62;
 }
 void main() {
-  vec2 px = vec2(uv.x, 1.0 - uv.y) * uView, p = (px - uMiddle) / uScale;
+  vec2 px = (vec2(uv.x, 1.0 - uv.y) * uView - uCamera.xy) / uCamera.z, p = (px - uMiddle) / uScale;
   vec2 bend = vec2(0.0);
   if (uWave.w > 0.0) {
     float d = distance(p, uWave.xy) - uWave.z;
@@ -79,11 +80,11 @@ void main() {
 // ---------------------------------------------------------------- a thing on the table
 export const THING = `#version 300 es
 in vec2 at; out vec2 cell, where;
-uniform vec2 uView, uMiddle, uSize, uPlace; uniform float uScale; uniform vec2 uTurn;
+uniform vec2 uView, uMiddle, uSize, uPlace; uniform float uScale; uniform vec2 uTurn; uniform vec3 uCamera;
 void main() {
   vec2 q = (at - 0.5) * uSize; q = vec2(q.x * uTurn.x - q.y * uTurn.y, q.x * uTurn.y + q.y * uTurn.x);
   where = uPlace + q; cell = at;
-  vec2 px = (where * uScale + uMiddle) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
+  vec2 px = ((where * uScale + uMiddle) * uCamera.z + uCamera.xy) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
 }`;
 export const LIT = `#version 300 es
 precision highp float;
@@ -136,10 +137,10 @@ void main() {
 
 // ---------------------------------------------------------------- words and stitches, laid into the picture the cloth reads
 export const BLOCK = `#version 300 es
-in vec2 at; out vec2 cell; uniform vec2 uView; uniform vec4 uBox; uniform vec2 uTurn;
+in vec2 at; out vec2 cell; uniform vec2 uView; uniform vec4 uBox; uniform vec2 uTurn; uniform vec3 uCamera;
 void main() {
   vec2 q = (at - 0.5) * uBox.zw; q = vec2(q.x * uTurn.x - q.y * uTurn.y, q.x * uTurn.y + q.y * uTurn.x);
-  vec2 px = (uBox.xy + q) / uView; cell = at; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
+  vec2 px = ((uBox.xy + q) * uCamera.z + uCamera.xy) / uView; cell = at; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
 }`;
 export const WOVEN = `#version 300 es
 precision highp float;
@@ -153,16 +154,16 @@ void main() {
   colour = vec4(uColour * a, a);
 }`;
 export const STITCH = `#version 300 es
-in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView;
+in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView; uniform vec3 uCamera;
 void main() {
-  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = 2.2;
+  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = 3.6;
   q = vec2(mix(-r, l + r, at.x), mix(-r, r, at.y)); along = l; colour = tint;
-  vec2 px = (a + d * q.x + s * q.y) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
+  vec2 px = ((a + d * q.x + s * q.y) * uCamera.z + uCamera.xy) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
 }`;
 export const STITCHED = `#version 300 es
 precision highp float;
-in vec2 q; in vec4 colour; flat in float along; out vec4 o;
-void main() { float d = length(vec2(q.x - clamp(q.x, 0.0, along), q.y)), a = smoothstep(1.5, 0.6, d) * colour.a; o = vec4(colour.rgb * a, a); }`;
+in vec2 q; in vec4 colour; flat in float along; out vec4 o; uniform float uThick;
+void main() { float d = length(vec2(q.x - clamp(q.x, 0.0, along), q.y)), a = smoothstep(uThick, uThick - 0.9, d) * colour.a; o = vec4(colour.rgb * a, a); }`;
 
 // ---------------------------------------------------------------- from light to the screen
 export const EYE = `#version 300 es
@@ -172,7 +173,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 4
 void main() {
   vec3 c = texture(uByLamp, uv).rgb * uWarm + texture(uByDusk, uv).rgb * uCool;
   vec2 v = (uv - 0.5) * 2.0; c *= 1.0 - 0.16 * dot(v * v, v * v) * 0.5;
-  c = c * (1.0 + c * 0.12) / (1.0 + c * 0.42);                                                // bright porcelain stays below white
+  c = 1.0 - exp(-c * (1.06 + 0.12 * c));                                                      // bright porcelain stays just below white
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   colour = vec4(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;

@@ -8,7 +8,9 @@ Made for the IRIS 5 Hackathon of [Sign-Speak](https://www.sign-speak.com), Decem
 
 ## Try it
 
-Open `docs/` on any web server that has `https` (GitHub Pages works as it is), or on your own computer:
+**https://cyber-1.github.io/never-mind/**
+
+To run it yourself, open `docs/` on any web server that has `https`, or on your own computer:
 
     npx serve docs
 

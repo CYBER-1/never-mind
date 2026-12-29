@@ -76,3 +76,17 @@ test('while the page speaks for the guest it does not listen to itself', () => {
   call.hear({ type: 'asr.transcript.done', item_id: 'b', text: "I'll take the piano.", segments: [] });
   assert.equal(table.lines.length, 0);
 });
+
+test('the log of the line tells what happened, but no words and no key', () => {
+  const table = seated(), call = new Call({ key: 's8k_pk_secret', table, now: () => 9 });
+  call.hear({ type: 'session.created', session: { id: 'c1' } });
+  for (let i = 0; i < 5; i++) call.hear({ type: 'asr.transcript.delta', item_id: 'a', text: 'Pass the gravy', segments: [{ id: 's', start: 1, end: 2, status: 'tentative', text: 'Pass the gravy' }] });
+  call.hear({ type: 'asr.transcript.done', item_id: 'a', text: 'Pass the gravy', segments: [{ id: 's', start: 1, end: 2.4, status: 'final', text: 'Pass the gravy' }] });
+  call.hear({ type: 'sign_activity_detection.activity', state: 'signing' });
+  assert.match(call.log, /session\.created .*c1/);
+  assert.match(call.log, /asr\.transcript\.done .*14 letters \[1–2\.4 final\]/);
+  assert.match(call.log, /activity .*signing/);
+  assert.match(call.log, /5 × asr\.transcript\.delta/);
+  assert.equal(call.log.match(/transcript\.delta /g).length, 1);
+  assert.doesNotMatch(call.log, /gravy|secret/);
+});

@@ -54,7 +54,7 @@ Laughs: in 1,600 test recordings it caught 7 of 10. In 3 of 100 without one it h
 What we don't know yet: how it does at a real dinner with a Deaf guest. **No Deaf family has tried it.** What it does follows what Deaf adults said in three studies:
 
 - Meek 2020, *Dinner Table Syndrome*, The Qualitative Report 25(6), https://nsuworks.nova.edu/tqr/vol25/iss6/16
-- Hall and others 2018, *Deaf children need language, not (just) speech*, PLoS ONE 13(9), https://pmc.ncbi.nlm.nih.gov/articles/PMC6124705/
+- Hall and others 2018, *Considering parental hearing status as a social determinant of deaf population health: Insights from experiences of the “dinner table syndrome”*, PLoS ONE 13(9), https://pmc.ncbi.nlm.nih.gov/articles/PMC6124705/
 - McDonnell and others 2021, *Social, Environmental, and Technical*, CSCW, https://arxiv.org/abs/2109.10412
 
 ## Building it

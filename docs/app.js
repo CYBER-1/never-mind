@@ -2004,6 +2004,7 @@ var SETUP = `
 <label class="tick"><input type="checkbox" name="learn"> When I correct my own words, tell Sign-Speak, so that it learns</label>
 <p id="setTrouble" class="trouble" role="alert" hidden></p>
 <button type="submit" class="card first"><b>Sit down</b><span>The page asks for camera and microphone.</span></button>
+<p id="afterCall" class="hint" hidden>Did something go wrong at the last dinner? <button type="button" id="lastCall" class="line">Copy what happened on the line</button> It holds no words and no key.</p>
 </form>
 </div>`;
 
@@ -2088,10 +2089,30 @@ var Call = class {
     this.said = /* @__PURE__ */ new Map();
     this.count = 0;
     this.tries = 0;
+    this.story = [];
+    this.many = {};
+  }
+  // What happened on the line, for finding out why a call failed. No key gets in, and no word of what was said.
+  tell(what) {
+    this.since ??= performance.now();
+    this.story.push(`${((performance.now() - this.since) / 1e3).toFixed(2).padStart(8)} s  ${what}`);
+    if (this.story.length > 500) this.story.splice(60, 1);
+  }
+  get log() {
+    return ["Never Mind, the line to Sign-Speak (no words, no key)", navigator.userAgent, "", ...this.story, "", "Events:", ...Object.entries(this.many).map(([type, n]) => `${String(n).padStart(6)} \xD7 ${type}`)].join("\n");
   }
   async ask(path, { method = "POST", body, type = "application/json", key = this.key, more = {} } = {}) {
-    const r = await fetch(path.startsWith("http") ? path : this.home + path, { method, body: type === "application/json" && body ? JSON.stringify(body) : body, headers: { Authorization: `Bearer ${key}`, ...body ? { "Content-Type": type } : {}, ...more } });
-    if (!r.ok) throw Object.assign(new Error(TROUBLE[r.status] ?? `Sign-Speak answered with an error (${r.status}).`), { status: r.status, says: await r.text().catch(() => "") });
+    const url = path.startsWith("http") ? path : this.home + path, what = `${method} ${new URL(url).pathname.replace(/(calls\/).+/, "$1\u2026")}`;
+    const r = await fetch(url, { method, body: type === "application/json" && body ? JSON.stringify(body) : body, headers: { Authorization: `Bearer ${key}`, ...body ? { "Content-Type": type } : {}, ...more } }).catch((e) => {
+      this.tell(`${what}: no answer (${e.message})`);
+      throw new Error("Sign-Speak could not be reached. Is this device online?");
+    });
+    this.tell(`${what}: ${r.status}`);
+    if (!r.ok) {
+      const says = await r.text().catch(() => "");
+      this.tell(`  ${says.slice(0, 400)}`);
+      throw Object.assign(new Error(TROUBLE[r.status] ?? `Sign-Speak answered with an error (${r.status}).`), { status: r.status, says });
+    }
     return r;
   }
   session() {
@@ -2109,6 +2130,7 @@ var Call = class {
     const secret = pass.client_secret.value, pc = this.pc = new RTCPeerConnection({ iceServers: pass.ice_servers ?? [] });
     this.secret = secret;
     this.line = pc.createDataChannel("sign-speak-events");
+    this.line.onopen = () => this.tell("the channel for events is open");
     this.line.onmessage = ({ data }) => {
       try {
         this.hear(JSON.parse(data));
@@ -2134,6 +2156,7 @@ var Call = class {
     };
     pc.onconnectionstatechange = () => {
       if (pc !== this.pc) return;
+      this.tell(`connection ${pc.connectionState}`);
       if (pc.connectionState === "connected") {
         this.tries = 0;
         this.onState("open");
@@ -2170,6 +2193,7 @@ var Call = class {
   // ---------------------------------------------------------------- what comes back
   hear(e) {
     const { table } = this, now = this.now(), [what, , stage] = e.type.split(".");
+    this.jot(e, stage);
     if (what === "asr" && e.type.startsWith("asr.transcript")) return this.speech(e, stage === "done", now);
     if (what === "slr" && e.type.startsWith("slr.transcript")) return this.signs(e, stage === "done", now);
     if (e.type === "sign_activity_detection.activity") return table.signing(e.state === "signing", now);
@@ -2189,6 +2213,14 @@ var Call = class {
       if (e.fatal ?? e.error?.fatal) this.again(e.message ?? e.error?.message ?? "Sign-Speak ended the call.");
     }
     return void 0;
+  }
+  // Every kind of event once, every end of a sentence, and everything that isn't speech or signs
+  jot(e, stage) {
+    const n = this.many[e.type] = (this.many[e.type] ?? 0) + 1;
+    if (n > 1 && stage === "delta") return;
+    if (!e.type.includes(".transcript.")) return this.tell(`${e.type} ${JSON.stringify({ ...e, type: void 0, text: void 0 }).slice(0, 300)}`);
+    const pieces = (e.segments ?? []).map((s) => `${s.start ?? "?"}\u2013${s.end ?? "?"} ${s.status ?? ""}`.trim()).join(", ");
+    return this.tell(`${e.type} ${e.model ?? ""} ${e.text?.length ?? 0} letters [${pieces}]`);
   }
   // Speech comes in pieces with times of their own. Each piece goes to the one whose voice it is.
   speech(e, done, now) {
@@ -2288,18 +2320,25 @@ function form(app2, sitDown) {
   f.learn.checked = store("learn") === "1";
   if (store("voice")) f.querySelector(`[value="${store("voice")}"]`).checked = true;
   if (app2.config?.key) $2("#keyBox").hidden = true;
+  if (app2.config?.look) f.before(Object.assign(document.createElement("p"), { className: "trouble", textContent: app2.config.look }));
+  $2("#lastCall").onclick = async (e) => {
+    const b = e.currentTarget;
+    b.textContent = await navigator.clipboard.writeText(app2.lastCall.log).then(() => "Copied", () => "The browser didn\u2019t allow it");
+  };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const trouble = (text) => {
       $2("#setTrouble").textContent = text;
       $2("#setTrouble").hidden = !text;
     };
-    trouble("");
+    trouble(app2.config?.look ?? "");
+    if (app2.config?.look) return void 0;
     const key = app2.config?.key || f.key.value.trim(), who = names();
     if (!who.length) return trouble("Write down at least one name.");
     if (!key) return trouble("Sign-Speak needs a key. You can also try the practice dinner, which needs none.");
     if (key.startsWith("s8k_sk_") || key.startsWith("s8k_admin_")) return trouble("This is a secret key. It belongs on a server. Please make a publishable one, it begins with s8k_pk_.");
     let stream;
+    if (!navigator.mediaDevices) return trouble("The browser gives camera and microphone only to pages with an https address. Open the page there.");
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: "user" }, audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
     } catch (err) {
@@ -2405,14 +2444,20 @@ async function dinner(app2, set, { mood: mood2, note: note2, look: look2, evenin
         app2.after(6).then(() => note2(null));
       }
     },
-    onTrouble: (text) => note2(text, ["Try again", "End the dinner"]).then((r) => {
-      if (r?.chose === "Try again") {
+    onTrouble: async (text) => {
+      const r = await note2(text, ["Try again", "Copy what happened", "End the dinner"]);
+      if (r?.chose === "Copy what happened") {
+        await navigator.clipboard.writeText(call.log).catch(() => {
+        });
+        call.onTrouble("Copied. It holds no words and no key.");
+      } else if (r?.chose === "Try again") {
         call.over = false;
         call.tries = 0;
         call.open(set.stream).catch((e) => call.onTrouble(e.message));
       } else if (r) $2("#leave").click();
-    })
+    }
   });
+  app2.lastCall = call;
   call.whose = async (id, from, to) => {
     const a = await app2.listener.said(from, to);
     if (a) t.belongs(id, a.id ?? "?", now(), a.sure !== false);
@@ -2695,6 +2740,7 @@ $3("#real").onclick = () => {
       note(`Something broke: ${e.message}`, ["Start again"]).then(() => location.reload());
     }));
   }
+  $3("#afterCall").hidden = !app.lastCall;
   sheet2("#setup");
 };
 if (!window.WebGL2RenderingContext) document.body.toggleAttribute("data-plain", true);

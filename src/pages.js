@@ -57,5 +57,6 @@ export const SETUP = `
 <label class="tick"><input type="checkbox" name="learn"> When I correct my own words, tell Sign-Speak, so that it learns</label>
 <p id="setTrouble" class="trouble" role="alert" hidden></p>
 <button type="submit" class="card first"><b>Sit down</b><span>The page asks for camera and microphone.</span></button>
+<p id="afterCall" class="hint" hidden>Did something go wrong at the last dinner? <button type="button" id="lastCall" class="line">Copy what happened on the line</button> It holds no words and no key.</p>
 </form>
 </div>`;

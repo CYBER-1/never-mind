@@ -37,15 +37,19 @@ export function form(app, sitDown) {
   f.me.value = store('me') ?? ''; f.key.value = store('key') ?? ''; f.keep.checked = !!store('key'); f.learn.checked = store('learn') === '1';
   if (store('voice')) f.querySelector(`[value="${store('voice')}"]`).checked = true;
   if (app.config?.key) $('#keyBox').hidden = true;
+  if (app.config?.look) f.before(Object.assign(document.createElement('p'), { className: 'trouble', textContent: app.config.look }));
+  $('#lastCall').onclick = async (e) => { const b = e.currentTarget; b.textContent = await navigator.clipboard.writeText(app.lastCall.log).then(() => 'Copied', () => 'The browser didn’t allow it'); };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const trouble = (text) => { $('#setTrouble').textContent = text; $('#setTrouble').hidden = !text; };
-    trouble('');
+    trouble(app.config?.look ?? '');                                       // a copy that is only for looking at says why
+    if (app.config?.look) return undefined;
     const key = app.config?.key || f.key.value.trim(), who = names();
     if (!who.length) return trouble('Write down at least one name.');
     if (!key) return trouble('Sign-Speak needs a key. You can also try the practice dinner, which needs none.');
     if (key.startsWith('s8k_sk_') || key.startsWith('s8k_admin_')) return trouble('This is a secret key. It belongs on a server. Please make a publishable one, it begins with s8k_pk_.');
     let stream;
+    if (!navigator.mediaDevices) return trouble('The browser gives camera and microphone only to pages with an https address. Open the page there.');
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
     } catch (err) { return trouble(err.name === 'NotAllowedError' ? 'The browser may not use the camera and the microphone. Allow both for this page, then try again.' : 'No camera or no microphone was found.'); }
@@ -120,8 +124,14 @@ export async function dinner(app, set, { mood, note, look, evening }) {
   const call = app.call = new Call({
     key: set.key, table: t, now, clock: app.ear, names: [...set.names, set.me].filter(Boolean), ...(app.config?.home ? { home: app.config.home } : {}),
     onState: (s, place) => { app.line = s; if (s === 'open') note(set.greeted ? null : 'The table is ready. Talk, sign and eat.'); if (s === 'waiting') note(`Sign-Speak is full. Your place in line: ${place}.`, [], false, true); if (s === 'calling' && set.greeted) note('The line broke. Calling again.', [], false, true); if (s === 'open' && !set.greeted) { set.greeted = true; app.after(6).then(() => note(null)); } },
-    onTrouble: (text) => note(text, ['Try again', 'End the dinner']).then((r) => { if (r?.chose === 'Try again') { call.over = false; call.tries = 0; call.open(set.stream).catch((e) => call.onTrouble(e.message)); } else if (r) $('#leave').click(); }),
+    onTrouble: async (text) => {
+      const r = await note(text, ['Try again', 'Copy what happened', 'End the dinner']);
+      if (r?.chose === 'Copy what happened') { await navigator.clipboard.writeText(call.log).catch(() => {}); call.onTrouble('Copied. It holds no words and no key.'); }
+      else if (r?.chose === 'Try again') { call.over = false; call.tries = 0; call.open(set.stream).catch((e) => call.onTrouble(e.message)); }
+      else if (r) $('#leave').click();
+    },
   });
+  app.lastCall = call;
   call.whose = async (id, from, to) => { const a = await app.listener.said(from, to); if (a) t.belongs(id, a.id ?? '?', now(), a.sure !== false); };
   app.speakReal = (text) => call.speak(text, (sound) => app.sound(sound), set.voice);
   await call.open(set.stream).catch((e) => call.onTrouble(e.message));

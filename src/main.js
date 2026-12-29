@@ -171,6 +171,7 @@ $('#real').onclick = () => {
     $('#setup').innerHTML = SETUP;
     form(app, (set) => realDinner(app, set, { mood, note, look, evening }).catch((e) => { console.error(e); note(`Something broke: ${e.message}`, ['Start again']).then(() => location.reload()); }));
   }
+  $('#afterCall').hidden = !app.lastCall;
   sheet('#setup');
 };
 if (!window.WebGL2RenderingContext) document.body.toggleAttribute('data-plain', true);

@@ -29,7 +29,7 @@ Everything else in the room is from [Freesound](https://freesound.org), all of i
 
 The humming glass and the old piano of the film are from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0): "Wine Glasses" and "Upright Piano, Knight".
 
-The film's tune is "Home! Sweet Home!" by Henry Bishop, 1823 (public domain). It was checked against the score at [Mutopia](https://www.mutopiaproject.org/ftp/BishopHR/homeshome/homeshome.ly). Three wrong notes are ours.
+The film's tune is "Home! Sweet Home!" by Henry Bishop, 1823 (public domain). It was checked against the score at [Mutopia](https://www.mutopiaproject.org/ftp/BishopHR/homeshome/homeshome.ly). Three wrong notes are ours. Drafts of the film’s sound were rated with [Audiobox Aesthetics](https://github.com/facebookresearch/audiobox-aesthetics) (Meta, CC BY 4.0), a model that listens; it helped to choose the loudness of the room.
 
 ## Pictures
 

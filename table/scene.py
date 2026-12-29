@@ -131,6 +131,7 @@ def main():
     a.add_argument("--wide", type=int, default=1280)
     a.add_argument("--spp", type=int, default=60)
     a.add_argument("--threads", type=int, default=3)
+    a.add_argument("--passes", type=int, default=1, help="as many exposures, each kept beside the picture until the last one is in")
     o = a.parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     lay.studio(16, 9, o.wide / 16, o.spp, o.threads)
@@ -198,7 +199,16 @@ def main():
     w = s.world.node_tree.nodes["Background"]
     w.inputs[0].default_value, w.inputs[1].default_value = (0.30, 0.42, 0.75, 1), 0.13
 
-    f = lay.shoot(f"{o.out}.exr")
+    kept = [o.out.with_name(f"{o.out.stem}-pass{n}.npz") for n in range(o.passes)]
+    for n, to in enumerate(kept):
+        if not to.exists():
+            c.seed = 11 + n
+            f = lay.shoot(f"{o.out}.exr")
+            np.savez(to.with_suffix(".tmp.npz"), **{k: np.asarray(v, np.float16) for k, v in f.items() if k.startswith(("Combined", "Denoising"))})
+            to.with_suffix(".tmp.npz").rename(to)
+            print("exposure", n + 1, "of", o.passes, flush=True)
+    many = [np.load(to) for to in kept]
+    f = {k: sum(m[k].astype(np.float32) for m in many) / len(many) for k in many[0].files}
     clean, more = Cleaner(), dict(albedo=np.stack([f[f"Denoising Albedo.{k}"] for k in "RGB"], -1), normal=np.stack([f[f"Denoising Normal.{k}"] for k in "XYZ"], -1))
     whole, candles = (np.stack([f[f"{name}.{k}"] for k in "RGB"], -1) for name in ("Combined", "Combined_candles"))
     rest, candles = (np.maximum(clean(np.maximum(x, 0), **more), 0) for x in (whole - candles, candles))

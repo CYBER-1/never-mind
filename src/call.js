@@ -18,11 +18,31 @@ export class Call {
     this.said = new Map();
     this.count = 0;
     this.tries = 0;
+    this.story = [];
+    this.many = {};
+  }
+
+  // What happened on the line, for finding out why a call failed. No key gets in, and no word of what was said.
+  tell(what) {
+    this.since ??= performance.now();
+    this.story.push(`${((performance.now() - this.since) / 1000).toFixed(2).padStart(8)} s  ${what}`);
+    if (this.story.length > 500) this.story.splice(60, 1);
+  }
+
+  get log() {
+    return ['Never Mind, the line to Sign-Speak (no words, no key)', navigator.userAgent, '', ...this.story, '', 'Events:', ...Object.entries(this.many).map(([type, n]) => `${String(n).padStart(6)} × ${type}`)].join('\n');
   }
 
   async ask(path, { method = 'POST', body, type = 'application/json', key = this.key, more = {} } = {}) {
-    const r = await fetch(path.startsWith('http') ? path : this.home + path, { method, body: type === 'application/json' && body ? JSON.stringify(body) : body, headers: { Authorization: `Bearer ${key}`, ...(body ? { 'Content-Type': type } : {}), ...more } });
-    if (!r.ok) throw Object.assign(new Error(TROUBLE[r.status] ?? `Sign-Speak answered with an error (${r.status}).`), { status: r.status, says: await r.text().catch(() => '') });
+    const url = path.startsWith('http') ? path : this.home + path, what = `${method} ${new URL(url).pathname.replace(/(calls\/).+/, '$1…')}`;
+    const r = await fetch(url, { method, body: type === 'application/json' && body ? JSON.stringify(body) : body, headers: { Authorization: `Bearer ${key}`, ...(body ? { 'Content-Type': type } : {}), ...more } })
+      .catch((e) => { this.tell(`${what}: no answer (${e.message})`); throw new Error('Sign-Speak could not be reached. Is this device online?'); });
+    this.tell(`${what}: ${r.status}`);
+    if (!r.ok) {
+      const says = await r.text().catch(() => '');
+      this.tell(`  ${says.slice(0, 400)}`);
+      throw Object.assign(new Error(TROUBLE[r.status] ?? `Sign-Speak answered with an error (${r.status}).`), { status: r.status, says });
+    }
     return r;
   }
 
@@ -42,6 +62,7 @@ export class Call {
     const secret = pass.client_secret.value, pc = this.pc = new RTCPeerConnection({ iceServers: pass.ice_servers ?? [] });
     this.secret = secret;
     this.line = pc.createDataChannel('sign-speak-events');
+    this.line.onopen = () => this.tell('the channel for events is open');
     this.line.onmessage = ({ data }) => { try { this.hear(JSON.parse(data)); } catch (e) { console.warn('not understood:', e); } };
     const [sound] = stream.getAudioTracks(), [picture] = stream.getVideoTracks();
     if (sound) pc.addTransceiver(sound, { direction: 'sendonly', streams: [stream] }); else pc.addTransceiver('audio', { direction: 'recvonly' });
@@ -58,6 +79,7 @@ export class Call {
     pc.onicecandidate = ({ candidate }) => { if (address) tell(candidate); else found.push(candidate); };
     pc.onconnectionstatechange = () => {
       if (pc !== this.pc) return;
+      this.tell(`connection ${pc.connectionState}`);
       if (pc.connectionState === 'connected') { this.tries = 0; this.onState('open'); }
       if (pc.connectionState === 'failed') this.again('The line to Sign-Speak broke.');
     };
@@ -85,6 +107,7 @@ export class Call {
 
   hear(e) {
     const { table } = this, now = this.now(), [what, , stage] = e.type.split('.');
+    this.jot(e, stage);
     if (what === 'asr' && e.type.startsWith('asr.transcript')) return this.speech(e, stage === 'done', now);
     if (what === 'slr' && e.type.startsWith('slr.transcript')) return this.signs(e, stage === 'done', now);
     if (e.type === 'sign_activity_detection.activity') return table.signing(e.state === 'signing', now);
@@ -97,6 +120,15 @@ export class Call {
     }
     if (e.type === 'error') { console.warn('Sign-Speak:', e); if (e.fatal ?? e.error?.fatal) this.again(e.message ?? e.error?.message ?? 'Sign-Speak ended the call.'); }
     return undefined;
+  }
+
+  // Every kind of event once, every end of a sentence, and everything that isn't speech or signs
+  jot(e, stage) {
+    const n = this.many[e.type] = (this.many[e.type] ?? 0) + 1;
+    if (n > 1 && stage === 'delta') return;
+    if (!e.type.includes('.transcript.')) return this.tell(`${e.type} ${JSON.stringify({ ...e, type: undefined, text: undefined }).slice(0, 300)}`);
+    const pieces = (e.segments ?? []).map((s) => `${s.start ?? '?'}–${s.end ?? '?'} ${s.status ?? ''}`.trim()).join(', ');
+    return this.tell(`${e.type} ${e.model ?? ''} ${e.text?.length ?? 0} letters [${pieces}]`);
   }
 
   // Speech comes in pieces with times of their own. Each piece goes to the one whose voice it is.

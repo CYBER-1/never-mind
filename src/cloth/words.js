@@ -66,7 +66,8 @@ export class Saying {
       for (const word of line) {
         const come = Math.min(1, Math.max(0, (now - word.at) / 260));
         if (come < 1) moving = true;
-        g.fillStyle = '#f00'; g.fillText(word.text, word.x, y + size * 0.94);
+        g.fillStyle = '#f00';
+        if (this.blank) { g.beginPath(); g.roundRect(word.x, y + size * 0.52, word.wide, size * 0.2, size * 0.1); g.fill(); } else g.fillText(word.text, word.x, y + size * 0.94);
         g.fillStyle = `rgb(0,${Math.round(255 * come)},0)`; g.fillRect(word.x - size * edge, y - 0.5, word.wide + size * edge * 2, size * this.face.lead + 1);
       }
     });

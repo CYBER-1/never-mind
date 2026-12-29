@@ -15,8 +15,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export class App {
-  constructor({ folder = './', film = false } = {}) {
-    this.folder = folder; this.film = film;
+  constructor({ folder = './', film = false, sharper } = {}) {
+    this.folder = folder; this.film = film; this.sharper = sharper;
     this.canvas = $('#cloth');
     this.table = new Table();
     this.field = new Field();
@@ -43,10 +43,11 @@ export class App {
 
   async open() {
     const faces = [`640 30px "Atkinson Hyperlegible Next"`, `500 20px "Libre Caslon Text"`, `italic 400 20px "Libre Caslon Text"`, `30px Yellowtail`].map((f) => document.fonts.load(f));
-    const [pictures] = await Promise.all([loadTable(`${this.folder}table`), ...faces]);
-    this.stage = new Stage(this.canvas, pictures);
-    this.dot = Math.min(2, this.film ? devicePixelRatio : devicePixelRatio || 1);
-    this.prints = [new Print(this.dot), new Print(this.dot)];
+    const [pictures] = await Promise.all([loadTable(`${this.folder}table`, undefined, this.sharper), ...faces]);
+    try { this.stage = new Stage(this.canvas, pictures); } catch (e) { console.warn(e); document.body.toggleAttribute('data-plain', true); }      // no graphics chip: the words go to the list
+    this.dot = this.film ? devicePixelRatio : Math.min(2, devicePixelRatio || 1);
+    this.fine ??= this.dot;                                       // how finely the words are drawn
+    this.prints = [new Print(this.fine), new Print(this.fine)];
     this.resize();
     addEventListener('resize', () => this.resize());
     this.canvas.addEventListener('webglcontextlost', () => location.reload());
@@ -57,8 +58,8 @@ export class App {
   resize() {
     const w = innerWidth, h = innerHeight;
     this.l = layTable(w, h, this.people.length, { big: this.big });
-    this.stage.resize(w, h, this.dot);
-    this.field.lay(this.l, this.dot, this.people);
+    this.stage?.resize(w, h, this.dot);
+    this.field.lay(this.l, this.fine, this.people);
     this.title = null; this.pattern = null;
     const p = $('#plate'), r = this.l.plate / 2, x = this.l.middle[0] + this.l.guest.x * this.l.scale, y = this.l.middle[1] + this.l.guest.y * this.l.scale;
     Object.assign(p.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
@@ -91,20 +92,27 @@ export class App {
     table.tick(now);
     for (const e of table.take()) this.on(e, now);
     const words = this.mood === 'dinner' ? field.sync(table, now, dt) : false, lamp = this.swing(dt, now), plate = this.serve(dt, now), laying = this.lay(dt);
-    const named = this.mood === 'door' && this.laid.talking ? 1 : 0;
+    const named = this.titled || (this.mood === 'door' && this.laid.talking) ? 1 : 0;
     this.titleFade = (this.titleFade ?? 0) + (named - (this.titleFade ?? 0)) * (1 - Math.exp(-dt * (named ? 2 : 6)));
+    const mirth = this.laughing && this.mood !== 'pattern' ? 1 : 0;
+    this.mirth = (this.mirth ?? 0) + (mirth - (this.mirth ?? 0)) * (1 - Math.exp(-dt * (mirth ? 9 : 3.5)));
+    field.asks = this.asks; field.named = ease(this.laid.seat0 ?? 0);
     this.near = (this.near ?? 0) + ((this.mood === 'door' ? 0 : 1) - (this.near ?? 0)) * (1 - Math.exp(-dt * 3.2));
     const wave = this.shaken !== undefined ? now - this.shaken : null;
-    if (words || lamp || plate || laying || wave !== null || this.spooned || this.mood === 'door' || this.mood === 'pattern') this.dirty = 0.4;
+    if (words || lamp || plate || laying || wave !== null || this.spooned || this.mirth > 0.01 || this.mood === 'door' || this.mood === 'pattern') this.dirty = 0.4;
     if ((this.dirty -= dt) < 0 && !this.film) return;
     this.report(now);
-    if (this.blind) return;
+    if (this.blind || !this.stage) return;
 
     const scene = this.mood === 'dinner' ? field.scene(now) : { words: [], stitches: new Float32Array(0) };
     if (this.mood === 'door' || this.titleFade > 0.01) this.entitle(scene);
     if (this.mood === 'pattern') this.embroider(scene, now);
     const things = [];
-    const put = (key, t) => { const there = ease(this.laid[key] ?? 0); if (there > 0.004) things.push({ ...t, there }); };
+    // When everybody laughs, the dishes tremble.
+    const fun = calm.matches ? 0 : this.mirth, put = (key, t) => {
+      const there = ease(this.laid[key] ?? 0), i = things.length * 2.4;
+      if (there > 0.004) things.push(fun < 0.01 ? { ...t, there } : { ...t, there, x: t.x + fun * 0.16 * Math.sin(time * 63 + i), y: t.y + fun * 0.16 * Math.sin(time * 71 + i * 1.7), turn: (t.turn ?? 0) + fun * 0.007 * Math.sin(time * 57 + i * 2.3) });
+    };
     l.things.filter((t) => t.under).forEach((t) => put(t.name, t));
     l.things.filter((t) => !t.under).forEach((t) => put(t.name, t));
     l.seats.forEach((s, i) => put(`seat${i}`, { name: 'setting', ...s }));
@@ -112,14 +120,16 @@ export class App {
     put('talking', { name: 'talking', ...guest });
     put('glass', { name: 'tap', ...this.spoon(now) });
     const u = (2 * PLATE) / 0.98, cool = this.laid.talking === undefined ? 0 : 1;
-    this.stage.draw({
+    const picture = {
       middle: l.middle, scale: l.scale, thread: 3, dye: [0.026, 0.045, 0.135], warm: [1.0, 0.82, 0.58], dusk: [0.115 * cool, 0.155 * cool, 0.26 * cool],
       lamp: [this.lamp.x, this.lamp.y, this.lamp.s], reach: this.lamp.reach ?? 36, second: [guest.x, guest.y - 6, this.plate.light],
       wave: wave !== null && wave < 2.6 ? [0, l.guest.y, wave * 95 - 10, 0.85 * Math.min(1, (2.6 - wave) * 1.5)] : null,
       words: scene.words, stitches: scene.stitches, thick: scene.thick, things,
       ink: this.plate.prints.map((p) => ({ block: p.print, x: guest.x, y: guest.y, wide: u, high: u, there: ease(p.there) * ease(this.laid.talking ?? 0) })),
-      rings: this.rings(now), camera: this.camera,
-    });
+      rings: this.rings(now), shiver: [fun * 0.5, time],
+    };
+    this.direct?.(picture);
+    this.stage.draw(picture);
   }
 
   // How far the plate must move down so that the start page has room for its words. In cm.
@@ -213,22 +223,22 @@ export class App {
   entitle(scene) {
     const { l } = this;
     if (!this.title) {
-      const size = Math.min(l.width * (l.phone ? 0.2 : 0.125), l.height * 0.2, 190), t = new Saying(size, 1e6, this.dot, { ...FACES.name, lead: 1.25 });
-      t.set([{ text: 'Never Mind', at: this.time * 1000 }]);
+      const size = Math.min(l.width * (l.phone ? 0.2 : 0.125), l.height * 0.2, 190), t = new Saying(size, 1e6, this.fine, { ...FACES.name, lead: 1.25 });
+      t.set([{ text: 'Never Mind', at: (this.titledAt ?? this.time) * 1000 }]);
       this.title = t;
     }
     this.title.draw(this.time * 1000);
-    const t = this.title, y = (parseFloat(getComputedStyle($('#door')).paddingTop) || l.height * 0.33) - t.high * 0.62;
+    const t = this.title, y = this.titleY ?? (parseFloat(getComputedStyle($('#door')).paddingTop) || l.height * 0.33) - t.high * 0.62;
     scene.words.push({ block: t, x: l.width / 2 + t.outer[0] / 2 - t.pad - t.wide / 2, y, w: t.outer[0], h: t.outer[1], colour: [0.99, 0.95, 0.86], there: this.titleFade });
   }
 
   embroider(scene, now) {
     const { l } = this, room = (l.guest.y - PLATE) * l.scale + l.middle[1] - 30, high = room * 0.72;
     this.pattern ??= sampler(this.table.lines, this.field, l, Math.min(l.width - 48, 820), high);
-    const y = room * 0.5 + 6, come = Math.min(1, (now - this.patternAt) / 2.2), s = this.pattern.stitches, n = Math.floor((s.length / 8) * come) * 8, gone = this.shaken !== undefined ? ease((now - this.shaken) / 0.9) : 0;
+    const y = this.patternY ?? room * 0.5 + 6, come = Math.min(1, (now - this.patternAt) / (this.patternTime ?? 2.2)), s = this.pattern.stitches, n = Math.floor((s.length / 8) * come) * 8, gone = this.shaken !== undefined ? ease((now - this.shaken) / 0.9) : 0;
     const out = new Float32Array(n);
     for (let i = 0; i < n; i += 8) { out.set(s.slice(i, i + 8), i); out[i + 1] += y + gone * 60 * Math.sin(i * 0.7); out[i + 3] += y + gone * 60 * Math.sin(i * 0.7 + 0.5); out[i] += gone * 40 * Math.sin(i * 1.3); out[i + 2] += gone * 40 * Math.sin(i * 1.3); out[i + 7] *= 1 - gone; }
-    scene.stitches = out; scene.thick = 1;
+    scene.stitches = out; scene.thick = 2.5;
   }
 
   // ---------------------------------------------------------------- what happens at the table
@@ -237,6 +247,8 @@ export class App {
     if (e.kind === 'tap') { this.tapped = now + 0.12; this.play(e.loud ? 'glass-loud' : 'glass'); this.onTap?.(now); }
     if (e.kind === 'served') { navigator.vibrate?.(e.what === 'laugh' ? [30, 60, 30] : [60]); this.onServed?.(e.what, now); }
     if (e.kind === 'called') navigator.vibrate?.([80, 60, 80]);
+    if (e.kind === 'closing') this.play('hum');                       // for those who hear: wait, words are coming
+    if (e.kind === 'stopped') this.hush();
     if (e.kind === 'speak') this.speak(e, now);
   }
 
@@ -244,9 +256,15 @@ export class App {
     const b = this.practice?.extra?.[name] ?? this.sounds?.[name];
     this.score?.push([this.time, name]);
     if (!b || !this.context || !this.out) return b?.duration ?? 1;
-    const s = this.context.createBufferSource();
-    s.buffer = b; s.connect(this.out); s.start();
+    const s = this.context.createBufferSource(), g = this.context.createGain();
+    s.buffer = b; s.connect(g).connect(this.out); s.start();
+    if (name === 'hum') this.hum = { s, g };
     return b.duration;
+  }
+
+  hush() {
+    const { hum, context } = this;
+    if (hum) { hum.g.gain.setTargetAtTime(0, context.currentTime, 0.06); hum.s.stop(context.currentTime + 0.5); this.hum = null; }
   }
 
   // Plays a sound that came over the network, to its end.
@@ -282,13 +300,13 @@ export class App {
     const log = $('#log'), name = (id) => (id === 'me' ? 'You' : id === 'sound' ? '' : this.people.find((p) => p.id === id)?.name ?? 'Somebody');
     this.listed ??= new Map();
     for (const line of this.table.lines) {
-      const key = `${line.who}|${line.text}|${line.laugh}|${line.final}`, old = this.listed.get(line.id);
+      const key = `${line.who}|${line.sure}|${line.text}|${line.laugh}|${line.final}`, old = this.listed.get(line.id);
       if (old?.key === key || !line.text || line.who === null) continue;
       if (!line.final && !this.listOpen) continue;
       const li = old?.li ?? document.createElement('li');
       li.textContent = '';
       const who = document.createElement(line.who === 'me' || line.who === 'sound' ? 'span' : 'button'), say = document.createElement('span');
-      who.className = 'who'; who.textContent = name(line.who); who.style.setProperty('--c', line.who === 'me' ? '#f4f1ea' : this.people.find((p) => p.id === line.who)?.colour ?? '#c3cbe0');
+      who.className = 'who'; who.textContent = name(line.who) + (line.sure === false ? '?' : ''); who.style.setProperty('--c', line.who === 'me' ? '#f4f1ea' : this.people.find((p) => p.id === line.who)?.colour ?? '#c3cbe0');
       if (who.type) { who.type = 'button'; who.title = 'Not them? Tap to change who said it'; who.onclick = () => this.pass(line, li); }
       say.textContent = line.text; say.className = 'said';
       li.append(who, say);

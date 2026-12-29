@@ -20,6 +20,7 @@ export const RATE = 16000;
 const STEP = 270, OFFSET = 495;                 // the first model's frames: every 270 samples, centred here
 const ROW = 160, BANDS = 80;                    // one row of the second model's picture is 10 ms
 const KEEP = 9000;                              // a minute and a half of rows stays in memory
+const TALK = 60;             // tenths of a second reported with each look
 const LONG = 320;                               // rows that go into one set of numbers at most
 const CLASSES = [[], [0], [1], [2], [0, 1], [0, 2], [1, 2]];
 
@@ -84,8 +85,8 @@ export class Who {
     const start = this.count - this.window / ROW, frame = (r) => Math.min(frames - 1, Math.max(0, Math.round(((r - start) * ROW + 200 - OFFSET) / STEP)));
     for (let r = Math.max(0, start); r < this.count; r++) this.voices[r % KEEP] = many[frame(r)];
 
-    // Where voices were, for each tenth of a second of the last 1.5 s
-    const end = Math.floor(this.count / 10), talk = Array.from({ length: Math.min(15, end) }, (_, i, k = (end - Math.min(15, end) + i) * 10) => { let n = 0; for (let j = 0; j < 10; j++) if (this.voices[(k + j) % KEEP]) n++; return n > 4 ? 1 : 0; });
+    // Where voices were, for each tenth of a second of the last six seconds
+    const end = Math.floor(this.count / 10), talk = Array.from({ length: Math.min(TALK, end) }, (_, i, k = (end - Math.min(TALK, end) + i) * 10) => { let n = 0; for (let j = 0; j < 10; j++) if (this.voices[(k + j) % KEEP]) n++; return n > 4 ? 1 : 0; });
 
     // The turn that is going on: back from now to the last pause, or to where the voice changed.
     let r = this.count - 1, quiet = 0, seen = 0, voice = -1, begin = r;

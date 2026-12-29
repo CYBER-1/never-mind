@@ -97,6 +97,7 @@ test('hands up: one tap, a second one only if they go on, then the ring, then th
   t.signing(false, 13);
   assert.equal(t.ring(13.2), null);
   t.tick(14); assert.equal(t.floor.state, 'closing');
+  assert.deepEqual(t.take(), [{ kind: 'closing' }], 'the glass hums while the ring closes');
   assert.ok(t.ring(15.5) > 0.4 && t.ring(15.5) < 0.6);
   t.tick(17.1);
   assert.deepEqual(t.take().map((e) => [e.kind, e.text]), [['speak', "I'll take the piano."]]);
@@ -112,7 +113,7 @@ test('nothing is said once the guest has stopped the ring', () => {
   t.signing(true, 1); t.signed('Pass the salt', true, 2); t.signing(false, 2); t.tick(3);
   assert.equal(t.floor.state, 'closing');
   t.hold(4); t.tick(30);
-  assert.deepEqual(t.take().filter((e) => e.kind === 'speak'), []);
+  assert.deepEqual(t.take().map((e) => e.kind), ['closing', 'stopped']);
   assert.equal(t.show(30).label, 'Not said yet');
   t.drop(); assert.equal(t.show(31), null);
 });

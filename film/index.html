@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Never Mind, the film</title>
+<link rel="stylesheet" href="../docs/fonts.css">
+<style>
+html, body { margin: 0; background: #0c1530; overflow: hidden; }
+#room { position: fixed; inset: 0; width: 1920px; height: 1080px; visibility: hidden; }
+#cloth { position: fixed; inset: 0; width: 1920px; height: 1080px; }
+#hidden { display: none; }
+.card { position: fixed; left: 56px; bottom: 56px; width: 500px; padding: 24px 30px 25px; background: linear-gradient(170deg, #fdf8ec, #f1e8d4); color: #17244f; border-radius: 4px; box-shadow: 0 1px 0 #fff9 inset, 0 2px 3px #0008, 0 16px 40px #0007; font: 500 31px/1.38 'Atkinson Hyperlegible Next'; transform-origin: 10% 100%; }
+.card::after { content: ''; position: absolute; inset: 7px; border: 2px solid #17349a4d; border-radius: 2px; }
+#veil { position: fixed; inset: 0; background: #060b1c; pointer-events: none; }
+</style></head>
+<body><canvas id="room"></canvas><canvas id="cloth"></canvas><div id="cards"></div><div id="veil"></div>
+<div id="hidden"><div id="door"></div><button id="how"></button><button id="plate"></button><p id="served"></p><div id="note"></div><nav id="bar"></nav><ol id="log"></ol></div>
+<script type="module" src="film.js"></script></body></html>

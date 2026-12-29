@@ -2,6 +2,10 @@
 four times, each time a little different, in the same room as the family.
 
     python dinner/glass.py <tap.wav> <me-1.wav> <me-2.wav> <out>
+    python dinner/glass.py hum <glass1_D#4_Fast_1_main.wav> <out.wav>
+
+The hum is a finger going round the rim of a wine glass (Versilian Community Sample Library, CC0). It lasts as
+long as the ring round the plate needs to close, and grows, so that the table can hear that words are coming.
 """
 import pathlib
 import sys
@@ -48,5 +52,17 @@ def main(tap, one, two, folder):
         out(folder / f"{name}.wav", load(f), 0.8)
 
 
+def hum(file, to, ring=3.0, down=3.2):
+    x = load(file)[int(1.0 * RATE):]
+    step = 2 ** (-down / 12)
+    at = np.arange(int((ring + 0.5) * RATE)) * step
+    i = at.astype(int)
+    y, t = x[i] * (1 - at + i) + x[i + 1] * (at - i), np.arange(at.size) / RATE
+    slow = np.sqrt(np.convolve(resample_poly(y * y, 1, 480), np.hanning(25) / 12, "same").clip(1e-9))      # a finger is never quite even; less so here
+    y /= np.interp(t, np.arange(slow.size) / 100, slow) ** 0.75
+    y *= np.minimum(1, t / 0.5) ** 1.5 * (0.35 + 0.65 * np.minimum(1, t / ring) ** 1.4) * np.clip((ring + 0.45 - t) / 0.45, 0, 1) ** 2
+    out(to, y, 0.085)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    hum(*sys.argv[2:]) if sys.argv[1] == "hum" else main(*sys.argv[1:])

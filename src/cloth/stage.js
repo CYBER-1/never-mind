@@ -5,14 +5,15 @@ import { FULL, CLOTH, THING, LIT, INK, RING, BLOCK, WOVEN, STITCH, STITCHED, EYE
 
 const picture = async (url, kind = 'none') => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: kind });
 
-export async function loadTable(folder, seen = () => {}) {
+// sharper: { name: folder } for things that are to be seen from very near
+export async function loadTable(folder, seen = () => {}, sharper = {}) {
   const index = await (await fetch(`${folder}/table.json`)).json(), names = Object.keys(index.things);
   let done = 0;
   const tick = (x) => { seen(++done / (names.length * 2 + 1)); return x; };
   const linen = await picture(`${folder}/linen.webp`).then(tick);
   await Promise.all(names.map(async (name) => {
-    const t = index.things[name];
-    [t.own, t.light] = await Promise.all([picture(`${folder}/${name}.webp`).then(tick), picture(`${folder}/${name}-light.webp`).then(tick)]);
+    const t = index.things[name], from = sharper[name] ?? folder;
+    [t.own, t.light] = await Promise.all([picture(`${from}/${name}.webp`).then(tick), picture(`${from}/${name}-light.webp`).then(tick)]);
   }));
   return { ...index, linen };
 }
@@ -159,7 +160,7 @@ export class Stage {
       gl.bindVertexArray(this.sews);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.sewing);
       gl.bufferData(gl.ARRAY_BUFFER, scene.stitches, gl.DYNAMIC_DRAW);
-      this.use('stitch', { uView: view, uCamera: camera, uThick: scene.thick ? 2.5 : 1.55 });
+      this.use('stitch', { uView: view, uCamera: camera, uThick: scene.thick || 1.55 });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, scene.stitches.length / 8);
       gl.bindVertexArray(this.square);
     }
@@ -172,7 +173,7 @@ export class Stage {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets.light.frame);
     gl.disable(gl.BLEND);
     const second = scene.second ?? [0, 0, 0], all = { uView: view, uCamera: camera, uMiddle: middle, uScale: scale, uLamp: lamp, uSecond: second, uReach: reach };
-    this.use('cloth', { ...all, uDot: [camera[2] / this.canvas.width, camera[2] / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
+    this.use('cloth', { ...all, uDot: [camera[2] / this.canvas.width, camera[2] / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uShiver: scene.shiver ?? [0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.BLEND);

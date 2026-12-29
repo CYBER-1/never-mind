@@ -14,18 +14,18 @@ export const ABOUT = `
 <p>This tablecloth is made for that dinner. A tablet stands in front of the Deaf guest, with its camera on them and its microphone open to the table.</p>
 <h3>What it does</h3>
 <dl>
-<dt>Who is speaking</dt><dd>Everybody says one sentence when they sit down. After that the light moves to whoever speaks, and their words stand in front of their place, in their own color. If a line lies at the wrong place, open the list and tap the name. The page learns from it.</dd>
+<dt>Who is speaking</dt><dd>Everybody says one sentence when they sit down. After that the light moves to whoever speaks, and their words stand in front of their place, in their own color. If it isn’t sure who spoke, the line is woven in a paler thread, and the list has a question mark behind the name. Tap a wrong name to correct it. The page learns from that.</dd>
 <dt>What the laugh was about</dt><dd>When everybody laughs, the line just before it is printed on the guest’s plate.</dd>
 <dt>“Never mind”</dt><dd>When somebody says it, the plate shows what the talk was about.</dd>
-<dt>The guest’s turn</dt><dd>In a signed conversation one person has the floor, and anybody can see who. At a hearing table nobody sees a hand go up. So when the guest starts to sign, a spoon taps a glass, and once more if the others go on. The words appear on the plate. A ring closes around it for three seconds, and a tap stops it. Only then does the page speak them.</dd>
+<dt>The guest’s turn</dt><dd>In a signed conversation one person has the floor, and anybody can see who. At a hearing table nobody sees a hand go up. So when the guest starts to sign, a spoon taps a glass, and once more if the others go on. The words appear on the plate. A ring closes around it for three seconds, and a tap stops it. Meanwhile the glass hums, so that the table knows words are coming. Only then does the page speak them.</dd>
 <dt>Afterwards</dt><dd>What the others said in the meantime is on the plate. And after dinner the cloth is shaken out: every word of the evening is gone.</dd>
 </dl>
 <h3>Who does what</h3>
 <p><b>Sign-Speak</b> reads the guest’s signing (IRIS 5), notices when the hands go up and come down, writes down what the hearing people say, and speaks for the guest. <b>This device</b> finds out whose voice it is, who talks over whom, and when everybody laughs. Three small models do that right here in the page.</p>
 <h3>How well</h3>
 <table>
-<tr><th>Whose voice is it?</th><td>In recordings of six real meetings it learned each voice from one sentence. After that it named the right person for 79 of 86 sentences spoken by one person at a time. When it isn’t sure, the light stays where it is.</td></tr>
-<tr><th>The practice dinner</th><td>All 40 sentences go to the right person. The light needs about half a second.</td></tr>
+<tr><th>Whose voice is it?</th><td>In recordings of five real meetings it learned each voice from one sentence. After that it named the right person for 64 of 73 sentences spoken by one person at a time. It was sure about 58 of them, and right about 55 of those.</td></tr>
+<tr><th>The practice dinner</th><td>In our last run 32 of 33 sentences went to the right person. The light needs about half a second to find a new voice.</td></tr>
 <tr><th>Was that a laugh?</th><td>In 1,600 test recordings it caught 7 of 10 laughs. In 3 of 100 without one it heard a laugh that wasn’t there.</td></tr>
 </table>
 <h3>What it can’t do</h3>

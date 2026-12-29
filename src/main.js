@@ -58,7 +58,7 @@ async function practice() {
   app.listener ??= new Listener(app.folder, { onLook: look, onLoaded: () => { next(); next(); }, onFail: (e) => console.warn('listener:', e) });
   const p = app.practice = new Practice(app.folder, app.listener);
   p.score = app.score; p.clock = () => app.time;
-  p.onBehind = () => { app.slow = true; };
+  p.onLaugh = (on) => { app.laughing = on; };
   await Promise.all([p.load(app.context ?? new OfflineAudioContext(2, 1, 48000)), app.listener.ready.catch((e) => { console.warn(e); p.behind = true; p.listener = null; })]);
   while (laid < parts.length) { next(); await app.after(0.12); }
   for (const i of app.people.keys()) { more(`seat${i}`); await app.after(0.16); }
@@ -78,10 +78,12 @@ async function practice() {
   const hello = p.play('hello', 0);
   for (const e of p.script.hello.events) e.teach = true;
   for (const e of p.script.hello.events) {
-    await p.until(hello.at + e.to + 0.35);
+    app.asks = e.who;                                                       // the light goes to whoever is asked
+    await p.until(hello.at + e.to + 0.5);
     if (p.listener) await Promise.race([p.listener.teach(e.who, hello.at + e.from, hello.at + e.to), p.until(hello.at + e.to + 2)]);
     t.belongs(`hello-${hello.at.toFixed(2)}-${e.id}`, e.who, now());
   }
+  await p.until(hello.done - 0.3); app.asks = null;
   await p.until(hello.done + 0.2);
   note(p.behind ? 'The light moves to whoever is speaking. This device is too slow to find that out by itself, so here the light follows the script.'
     : 'The light moves to whoever is speaking, and their words are woven into the cloth in front of them.');
@@ -136,12 +138,13 @@ function look(d) {
   const t = app.table;
   if ((!app.practice && !app.real) || app.practice?.behind) return;
   app.lately = d.look;
+  app.ear?.heard(d.look.time, d.look.talk);
   if (app.asks) return;
   t.light(d.look.speaking, d.look.together, d.look.since, d.look.sure);
-  app.call?.clock.heard(d.look.time, d.look.talk);
   const still = d.look.talk.join('').lastIndexOf('0000');
   if (still >= 0) t.paused(d.look.time - (d.look.talk.length - still) / 10);
   const laugh = d.laugh ?? d.ended;
+  app.laughing = !!d.laugh && d.laugh.to > d.look.time - 0.7;
   if (laugh) t.laughed(laugh.flare ?? laugh.from, app.now);
   if (app.real) for (const n of d.named) t.noise(n, app.now);
 }
@@ -170,6 +173,7 @@ $('#real').onclick = () => {
   }
   sheet('#setup');
 };
+if (!window.WebGL2RenderingContext) document.body.toggleAttribute('data-plain', true);
 $('#open').onclick = () => { app.listOpen = true; app.listed?.clear(); $('#log').textContent = ''; $('#list').hidden = false; $('#shut').focus(); app.dirty = 1; };
 $('#shut').onclick = () => { app.listOpen = false; $('#list').hidden = true; $('#open').focus(); };
 $('#sound').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); if (app.out) app.out.gain.value = on ? 1 : 0; };
@@ -183,5 +187,6 @@ Object.assign(app, { look, sit: practice });
 
 app.config = await fetch(`${app.folder}config.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 await app.open();
+if (document.body.hasAttribute('data-plain')) app.listOpen = true;
 app.toLay = { talking: 1 };
 document.body.dataset.ready = '1';

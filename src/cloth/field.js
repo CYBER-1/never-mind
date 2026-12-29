@@ -9,6 +9,7 @@ export const THREADS = ['#f4a487', '#f7e9cb', '#a0dfc2', '#f4c65c', '#abd2f8', '
 const LINEN = '#f4f1ea', GREY = '#c3cbe0', GOLD = [0.96, 0.78, 0.36];
 const STAY = 30, SMALL = 0.68, RANK = [1, 0.8, 0.64, 0.52, 0.42, 0.34];
 
+const HALF = [0.7, 0.72, 0.78];                      // the thread of a sentence whose voice was not clear
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const meet = (a, b) => a.x < b.x + b.w + 8 && a.x + a.w + 8 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y;
 
@@ -83,6 +84,7 @@ export class Field {
       if (!b) {
         b = { id: line.id, saying: new Saying(l.size, Math.max(l.column, 0), dot), born: now, tk: 1, k: 1, a: 0, who: undefined, w: 0, h: 0, rows: 0 };
         if (line.who === 'sound') b.tk = b.k = SMALL;
+        b.saying.blank = line.blank;
         this.blocks.set(line.id, b);
       }
       b.line = line;
@@ -118,7 +120,7 @@ export class Field {
     return moving;
   }
 
-  free(b) { const k = this.box(b); return k.y + k.h < this.l.height - 8 && !this.keep.some((o) => meet(k, o)) && !this.circles.some((c) => { const dx = c.at[0] - Math.max(k.x, Math.min(c.at[0], k.x + k.w)), dy = c.at[1] - Math.max(k.y, Math.min(c.at[1], k.y + k.h)); return dx * dx + dy * dy < c.r * c.r; }); }
+  free(b) { const k = this.box(b); return k.y + k.h < this.l.height - 8 && ![...this.keep, ...this.tags].some((o) => meet(k, o)) && !this.circles.some((c) => { const dx = c.at[0] - Math.max(k.x, Math.min(c.at[0], k.x + k.w)), dy = c.at[1] - Math.max(k.y, Math.min(c.at[1], k.y + k.h)); return dx * dx + dy * dy < c.r * c.r; }); }
 
   // The middle of what somebody is saying now, for the lamp. In cm.
   focus(who) {
@@ -131,11 +133,11 @@ export class Field {
   // What the stage draws: words, and stitches from a name to its words
   scene(now) {
     const { l } = this, words = [], sewn = [];
-    for (const t of this.tags) words.push({ block: t.tag, x: t.x + t.tag.outer[0] / 2 - t.tag.pad, y: t.y + t.tag.outer[1] / 2 - t.tag.pad, w: t.tag.outer[0], h: t.tag.outer[1], colour: this.colour(t.id), there: 0.66 + 0.34 * t.lit });
+    for (const t of this.tags) words.push({ block: t.tag, x: t.x + t.tag.outer[0] / 2 - t.tag.pad, y: t.y + t.tag.outer[1] / 2 - t.tag.pad, w: t.tag.outer[0], h: t.tag.outer[1], colour: this.colour(t.id), there: (0.66 + 0.34 * t.lit) * (this.named ?? 1) });
     for (const b of this.blocks.values()) {
       if (b.a < 0.01) continue;
-      const { saying: s, k } = b;
-      words.push({ block: s, x: b.x + (s.outer[0] / 2 - s.pad) * k, y: b.y + (s.outer[1] / 2 - s.pad) * k, w: s.outer[0] * k, h: s.outer[1] * k, colour: b.tint, there: b.a });
+      const { saying: s, k } = b, tint = b.line.sure === false ? b.tint.map((c, i) => c * 0.42 + HALF[i] * 0.58) : b.tint;
+      words.push({ block: s, x: b.x + (s.outer[0] / 2 - s.pad) * k, y: b.y + (s.outer[1] / 2 - s.pad) * k, w: s.outer[0] * k, h: s.outer[1] * k, colour: tint, there: b.a });
       if (b.line.laugh) this.sew(sewn, [[b.x, b.y + b.h * k + 3], [b.x + s.wide * k, b.y + b.h * k + 3]], GOLD, b.a, 1);
       const seat = b.tk === 1 && this.people.get(b.who)?.seat;
       if (!seat) continue;
@@ -161,15 +163,14 @@ export class Field {
 }
 
 // After dinner: every word of the evening as one stitch, row under row, in the thread of the one who said it.
-export function sampler(lines, field, l, wide, high) {
+export function sampler(lines, field, l, wide, high, unit = 8.4) {
   const stitches = [], list = lines.filter((x) => x.who !== 'sound').flatMap((x) => [...x.words.map((w) => ({ n: w.text.length, c: field.colour(x.who) })), { gap: true, laugh: x.laugh }]);
-  let unit = 8.4;
-  const lay = (go) => { let x = 0, y = 0; for (const w of list) { const long = w.gap ? (w.laugh ? 9 : 5) : w.n * unit * 0.55 + 3; if (x + long > wide) { x = 0; y += unit * 1.7; } if (go) go(w, x, y, long); x += long + unit * 0.75; } return y; };
+  const lay = (go) => { let x = 0, y = 0; for (const w of list) { const long = w.gap ? unit * (w.laugh ? 1.1 : 0.6) : w.n * unit * 0.55 + 3; if (x + long > wide) { x = 0; y += unit * 1.7; } if (go) go(w, x, y, long); x += long + unit * 0.75; } return y; };
   while (lay() > high && unit > 2.5) unit *= 0.95;
-  const tall = lay(), x0 = l.width / 2 - wide / 2, y0 = -tall / 2;
+  const r = unit * 0.36, tall = lay(), x0 = l.width / 2 - wide / 2, y0 = -tall / 2;
   lay((w, x, y, long) => {
     if (w.gap && !w.laugh) return;
-    if (w.laugh) for (const [a, b] of [[-3, 3], [3, 3]]) stitches.push(x0 + x + 4 - a, y0 + y - b, x0 + x + 4 + a, y0 + y + b, ...GOLD, 1);
+    if (w.laugh) for (const a of [-r, r]) stitches.push(x0 + x + r + 1 - a, y0 + y - r, x0 + x + r + 1 + a, y0 + y + r, ...GOLD, 1);
     else stitches.push(x0 + x, y0 + y, x0 + x + long, y0 + y, ...w.c, 0.95);
   });
   return { stitches, tall };

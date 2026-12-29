@@ -24,8 +24,8 @@ export class Dinner {
       const app = window.nevermind;
       app.filmed = 0; app.score = []; app.blind = true; window.steps = { heard: heard ?? { looks: [], asked: [] }, live: !heard, started: null, notes: [] };
       if (heard) {
-        let n = 0, k = 0;
-        app.listener = { ready: Promise.resolve(), hear() { const d = heard.looks[n++]; if (d) app.look(d); }, said: async () => heard.asked[k++], teach: async () => heard.asked[k++], forget() {}, late: 0 };
+        let k = 0;
+        app.listener = { ready: Promise.resolve(), hear() { const d = app.began !== undefined && heard.looks[Math.round(app.practice.fed / 4800) - 1]; if (d) app.look(d); }, said: async () => heard.asked[k++], teach: async () => heard.asked[k++], forget() {}, late: 0 };
       }
       const flush = () => new Promise((go) => { const c = new MessageChannel(); c.port1.onmessage = go; c.port2.postMessage(0); });
       steps.on = async (dt, draw) => {

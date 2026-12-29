@@ -20,6 +20,7 @@ uniform vec3 uCamera;                   // the film moves over the table: by how
 uniform float uScale, uReach, uThread;  // css pixels per cm, how far the lamp reaches, a thread's width in css pixels
 uniform vec3 uLamp, uSecond, uDye;       // the lamp over whoever speaks, and a small light at the guest's plate
 uniform vec4 uWave;                     // shaking the cloth out: x, y, how far the wave has come, how high it is
+uniform vec2 uShiver;                   // everybody laughs: how much, and the time
 uniform sampler2D uLinen, uWords;
 ${LIGHT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -39,6 +40,7 @@ void main() {
     float d = distance(p, uWave.xy) - uWave.z;
     bend = normalize(p - uWave.xy + 1e-4) * cos(d * 0.16) * exp(-d * d * 0.0011) * uWave.w;
   }
+  if (uShiver.x > 0.0) bend += (vec2(noise(p * 0.24 + uShiver.y * 8.0), noise(p * 0.24 - uShiver.y * 7.0 + 31.0)) - 0.5) * uShiver.x;
   vec3 linen = texture(uLinen, p / 64.0).rgb;
   vec2 n = (linen.rg - 0.5) * vec2(2.5, -2.5);
   n += vec2(crease(p.x, noise(p.yx * 0.05) * 1.4), crease(p.y + 6.0, noise(p * 0.05 + 7.0) * 1.4));
@@ -137,15 +139,15 @@ void main() {
   colour = vec4(uColour * a, a);
 }`;
 var STITCH = `#version 300 es
-in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView; uniform vec3 uCamera;
+in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView; uniform vec3 uCamera; uniform float uThick;
 void main() {
-  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = 3.6;
+  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = uThick + 2.0;
   q = vec2(mix(-r, l + r, at.x), mix(-r, r, at.y)); along = l; colour = tint;
   vec2 px = ((a + d * q.x + s * q.y) * uCamera.z + uCamera.xy) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
 }`;
 var STITCHED = `#version 300 es
 precision highp float;
-in vec2 q; in vec4 colour; flat in float along; out vec4 o; uniform float uThick;
+in vec2 q; in vec4 colour; flat in float along; out vec4 o; uniform highp float uThick;
 void main() { float d = length(vec2(q.x - clamp(q.x, 0.0, along), q.y)), a = smoothstep(uThick, uThick - 0.9, d) * colour.a; o = vec4(colour.rgb * a, a); }`;
 var EYE = `#version 300 es
 precision highp float;
@@ -162,7 +164,7 @@ void main() {
 // src/cloth/stage.js
 var picture = async (url, kind = "none") => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: kind });
 async function loadTable(folder, seen = () => {
-}) {
+}, sharper = {}) {
   const index = await (await fetch(`${folder}/table.json`)).json(), names = Object.keys(index.things);
   let done = 0;
   const tick = (x) => {
@@ -171,8 +173,8 @@ async function loadTable(folder, seen = () => {
   };
   const linen = await picture(`${folder}/linen.webp`).then(tick);
   await Promise.all(names.map(async (name) => {
-    const t = index.things[name];
-    [t.own, t.light] = await Promise.all([picture(`${folder}/${name}.webp`).then(tick), picture(`${folder}/${name}-light.webp`).then(tick)]);
+    const t = index.things[name], from = sharper[name] ?? folder;
+    [t.own, t.light] = await Promise.all([picture(`${from}/${name}.webp`).then(tick), picture(`${from}/${name}-light.webp`).then(tick)]);
   }));
   return { ...index, linen };
 }
@@ -342,7 +344,7 @@ var Stage = class {
       gl.bindVertexArray(this.sews);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.sewing);
       gl.bufferData(gl.ARRAY_BUFFER, scene.stitches, gl.DYNAMIC_DRAW);
-      this.use("stitch", { uView: view, uCamera: camera, uThick: scene.thick ? 2.5 : 1.55 });
+      this.use("stitch", { uView: view, uCamera: camera, uThick: scene.thick || 1.55 });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, scene.stitches.length / 8);
       gl.bindVertexArray(this.square);
     }
@@ -354,7 +356,7 @@ var Stage = class {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets.light.frame);
     gl.disable(gl.BLEND);
     const second = scene.second ?? [0, 0, 0], all = { uView: view, uCamera: camera, uMiddle: middle, uScale: scale, uLamp: lamp, uSecond: second, uReach: reach };
-    this.use("cloth", { ...all, uDot: [camera[2] / this.canvas.width, camera[2] / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
+    this.use("cloth", { ...all, uDot: [camera[2] / this.canvas.width, camera[2] / this.canvas.height], uThread: scene.thread, uDye: scene.dye, uWave: scene.wave ?? [0, 0, 0, 0], uShiver: scene.shiver ?? [0, 0], uLinen: this.linen, uWords: this.targets.words.textures[0] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
     const lay = (list) => {
@@ -480,7 +482,11 @@ var Saying = class {
         const come = Math.min(1, Math.max(0, (now - word.at) / 260));
         if (come < 1) moving = true;
         g.fillStyle = "#f00";
-        g.fillText(word.text, word.x, y + size * 0.94);
+        if (this.blank) {
+          g.beginPath();
+          g.roundRect(word.x, y + size * 0.52, word.wide, size * 0.2, size * 0.1);
+          g.fill();
+        } else g.fillText(word.text, word.x, y + size * 0.94);
         g.fillStyle = `rgb(0,${Math.round(255 * come)},0)`;
         g.fillRect(word.x - size * edge, y - 0.5, word.wide + size * edge * 2, size * this.face.lead + 1);
       }
@@ -635,18 +641,20 @@ function taken(l) {
   for (const s of l.seats) out.push({ at: px(l, s.x, s.y), r: SEAT * l.scale + 8 });
   const round = { bread: 17, gravy: 11, pie: 14, potatoes: 15, beans: 11.8, glass: 4.6 };
   for (const t of l.things) out.push({ at: px(l, t.x, t.y), r: (round[t.name] ?? 10) * l.scale + 6 });
+  for (const along of [-6, -1, 4, 8]) out.push({ at: px(l, l.spoon.x - along * Math.sin(l.spoon.turn), l.spoon.y + along * Math.cos(l.spoon.turn)), r: (along < 0 ? 2.6 : 1.4) * l.scale + 4 });
   return out;
 }
 function nameAt(l, seat) {
   const [x, y] = px(l, seat.x, seat.y), r = SEAT * l.scale;
   if (seat.edge === "top") return { x, y: y + r + l.size * 0.62, side: "middle" };
+  if (!l.phone) return { x: seat.edge === "left" ? x + r + l.size * 0.55 : x - r - l.size * 0.55, y: y - l.size * 1.1, side: seat.edge };
   return { x: seat.edge === "left" ? Math.max(10, x - r * 0.2) : Math.min(l.width - 10, x + r * 0.2), y: y + r + l.size * 0.55, side: seat.edge };
 }
 function wish(l, seat, w, h) {
   const [x, y] = px(l, seat.x, seat.y), r = SEAT * l.scale, gap = l.size * 0.55;
   if (seat.edge === "top") return [Math.min(l.width - w - 14, Math.max(14, x - w / 2)), y + r + l.size * 1.35];
-  if (seat.edge === "left") return [x + r + gap, y - h / 2];
-  return [x - r - gap - w, y - h / 2];
+  const from = l.phone ? y - h / 2 : y - l.size * 0.42;
+  return [seat.edge === "left" ? x + r + gap : x - r - gap - w, from];
 }
 var meets = (x, y, w, h, c) => {
   const dx = c.at[0] - Math.max(x, Math.min(c.at[0], x + w)), dy = c.at[1] - Math.max(y, Math.min(c.at[1], y + h));
@@ -674,6 +682,7 @@ var GOLD = [0.96, 0.78, 0.36];
 var STAY = 30;
 var SMALL = 0.68;
 var RANK = [1, 0.8, 0.64, 0.52, 0.42, 0.34];
+var HALF = [0.7, 0.72, 0.78];
 var rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 var meet = (a, b) => a.x < b.x + b.w + 8 && a.x + a.w + 8 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y;
 var wideOf = (text, s) => {
@@ -767,6 +776,7 @@ var Field = class {
       if (!b) {
         b = { id: line.id, saying: new Saying(l.size, Math.max(l.column, 0), dot), born: now, tk: 1, k: 1, a: 0, who: void 0, w: 0, h: 0, rows: 0 };
         if (line.who === "sound") b.tk = b.k = SMALL;
+        b.saying.blank = line.blank;
         this.blocks.set(line.id, b);
       }
       b.line = line;
@@ -823,7 +833,7 @@ var Field = class {
   }
   free(b) {
     const k = this.box(b);
-    return k.y + k.h < this.l.height - 8 && !this.keep.some((o) => meet(k, o)) && !this.circles.some((c) => {
+    return k.y + k.h < this.l.height - 8 && ![...this.keep, ...this.tags].some((o) => meet(k, o)) && !this.circles.some((c) => {
       const dx = c.at[0] - Math.max(k.x, Math.min(c.at[0], k.x + k.w)), dy = c.at[1] - Math.max(k.y, Math.min(c.at[1], k.y + k.h));
       return dx * dx + dy * dy < c.r * c.r;
     });
@@ -838,11 +848,11 @@ var Field = class {
   // What the stage draws: words, and stitches from a name to its words
   scene(now) {
     const { l } = this, words = [], sewn = [];
-    for (const t of this.tags) words.push({ block: t.tag, x: t.x + t.tag.outer[0] / 2 - t.tag.pad, y: t.y + t.tag.outer[1] / 2 - t.tag.pad, w: t.tag.outer[0], h: t.tag.outer[1], colour: this.colour(t.id), there: 0.66 + 0.34 * t.lit });
+    for (const t of this.tags) words.push({ block: t.tag, x: t.x + t.tag.outer[0] / 2 - t.tag.pad, y: t.y + t.tag.outer[1] / 2 - t.tag.pad, w: t.tag.outer[0], h: t.tag.outer[1], colour: this.colour(t.id), there: (0.66 + 0.34 * t.lit) * (this.named ?? 1) });
     for (const b of this.blocks.values()) {
       if (b.a < 0.01) continue;
-      const { saying: s, k } = b;
-      words.push({ block: s, x: b.x + (s.outer[0] / 2 - s.pad) * k, y: b.y + (s.outer[1] / 2 - s.pad) * k, w: s.outer[0] * k, h: s.outer[1] * k, colour: b.tint, there: b.a });
+      const { saying: s, k } = b, tint = b.line.sure === false ? b.tint.map((c, i) => c * 0.42 + HALF[i] * 0.58) : b.tint;
+      words.push({ block: s, x: b.x + (s.outer[0] / 2 - s.pad) * k, y: b.y + (s.outer[1] / 2 - s.pad) * k, w: s.outer[0] * k, h: s.outer[1] * k, colour: tint, there: b.a });
       if (b.line.laugh) this.sew(sewn, [[b.x, b.y + b.h * k + 3], [b.x + s.wide * k, b.y + b.h * k + 3]], GOLD, b.a, 1);
       const seat = b.tk === 1 && this.people.get(b.who)?.seat;
       if (!seat) continue;
@@ -877,13 +887,12 @@ var Field = class {
     for (let d = 2; d + 4 < all; d += 15) out.push(...at(d), ...at(Math.min(all, d + 9)), ...colour, strength);
   }
 };
-function sampler(lines, field, l, wide, high) {
+function sampler(lines, field, l, wide, high, unit = 8.4) {
   const stitches = [], list = lines.filter((x) => x.who !== "sound").flatMap((x) => [...x.words.map((w) => ({ n: w.text.length, c: field.colour(x.who) })), { gap: true, laugh: x.laugh }]);
-  let unit = 8.4;
   const lay = (go) => {
     let x = 0, y = 0;
     for (const w of list) {
-      const long = w.gap ? w.laugh ? 9 : 5 : w.n * unit * 0.55 + 3;
+      const long = w.gap ? unit * (w.laugh ? 1.1 : 0.6) : w.n * unit * 0.55 + 3;
       if (x + long > wide) {
         x = 0;
         y += unit * 1.7;
@@ -894,10 +903,10 @@ function sampler(lines, field, l, wide, high) {
     return y;
   };
   while (lay() > high && unit > 2.5) unit *= 0.95;
-  const tall = lay(), x0 = l.width / 2 - wide / 2, y0 = -tall / 2;
+  const r = unit * 0.36, tall = lay(), x0 = l.width / 2 - wide / 2, y0 = -tall / 2;
   lay((w, x, y, long) => {
     if (w.gap && !w.laugh) return;
-    if (w.laugh) for (const [a, b] of [[-3, 3], [3, 3]]) stitches.push(x0 + x + 4 - a, y0 + y - b, x0 + x + 4 + a, y0 + y + b, ...GOLD, 1);
+    if (w.laugh) for (const a of [-r, r]) stitches.push(x0 + x + r + 1 - a, y0 + y - r, x0 + x + r + 1 + a, y0 + y + r, ...GOLD, 1);
     else stitches.push(x0 + x, y0 + y, x0 + x + long, y0 + y, ...w.c, 0.95);
   });
   return { stitches, tall };
@@ -986,10 +995,12 @@ var Table = class {
     line.text = fresh.join(" ");
   }
   // The voice of a piece is known now, or known better than before.
-  belongs(id, who, now) {
+  belongs(id, who, now, sure = true) {
     const line = this.lines.find((l) => l.parts.some((p) => p.id === id));
     if (!line) return;
     const part = line.parts.find((p) => p.id === id);
+    part.sure = sure;
+    line.sure = line.parts.every((p) => p.sure !== false);
     if (part.who === who) {
       line.who ??= who;
       return;
@@ -1003,7 +1014,7 @@ var Table = class {
     line.from = Math.min(...line.parts.map((p) => p.from));
     line.to = Math.max(...line.parts.map((p) => p.to));
     this.spell(line, now);
-    const own = { id: `l${++this.count}`, who, parts: [part], from: part.from, to: part.to, words: [], final: part.final, laugh: false };
+    const own = { id: `l${++this.count}`, who, sure, parts: [part], from: part.from, to: part.to, words: [], final: part.final, laugh: false };
     this.spell(own, now);
     this.lines.splice(this.lines.indexOf(line) + 1, 0, own);
   }
@@ -1015,7 +1026,9 @@ var Table = class {
     line.who = who;
     line.parts.forEach((p) => {
       p.who = who;
+      p.sure = true;
     });
+    line.sure = true;
     line.corrected = now;
     return { who, from: line.from, to: line.to, wrong: wrong === "?" ? null : wrong };
   }
@@ -1068,10 +1081,13 @@ var Table = class {
     this.sure = sure;
   }
   // Whose words are these, that began at `from`? In the first moments the light may still be on
-  // the one who spoke before. Then it is better to wait.
-  voice(from, now) {
+  // the one who spoke before. Then it is better to wait. had: where the words stand already. They
+  // move once more if the light has found out that somebody else began to speak at that moment.
+  voice(from, now, had = null) {
     if (this.lamp === null || this.lamp === "?") return null;
-    return this.turn === null || this.turn > from - 0.35 || now - from > (this.sure ? 0.8 : 1.5) ? this.lamp : null;
+    const mine = this.turn === null || Math.abs(this.turn - from) < 0.35;
+    if (had) return this.sure && mine && this.lamp !== had ? this.lamp : null;
+    return mine || now - from > (this.sure ? 0.8 : 1.5) ? this.lamp : null;
   }
   serve(kind, lines, now) {
     if (this.floor.state !== "open") {
@@ -1094,6 +1110,7 @@ var Table = class {
       if (f.state === "closing") {
         f.state = "mine";
         f.closes = null;
+        this.emit("stopped");
       }
     } else if (f.state === "mine") f.still = now;
   }
@@ -1137,6 +1154,7 @@ var Table = class {
       f.state = "held";
       f.closes = null;
       f.since = now;
+      this.emit("stopped");
     }
   }
   say(when) {
@@ -1145,6 +1163,7 @@ var Table = class {
     f.state = "closing";
     f.closes = when;
     f.opened = f.how === "typed" ? null : f.opened ?? when;
+    if (f.how !== "typed") this.emit("closing");
   }
   drop() {
     this.floor = { state: "open", text: "", since: 0, taps: 0 };
@@ -1351,6 +1370,7 @@ var RATE2 = 16e3;
 
 // src/practice.js
 var HOP = RATE2 * 0.3;
+var LATE = 0.45;
 var Practice = class {
   constructor(folder, listener) {
     this.folder = folder;
@@ -1370,7 +1390,7 @@ var Practice = class {
       const [room, mic] = await Promise.all([get(`${n}.mp3`).then((b) => context.decodeAudioData(b)), get(`${n}-mic.flac`).then((b) => small.decodeAudioData(b))]);
       return [n, { room, mic: mic.getChannelData(0) }];
     })));
-    this.extra = Object.fromEntries(await Promise.all(["piano-1", "piano-2", "glass", "glass-loud"].map(async (n) => [n, await get(`${n}.mp3`).then((b) => context.decodeAudioData(b))])));
+    this.extra = Object.fromEntries(await Promise.all(["piano-1", "piano-2", "glass", "glass-loud", "hum"].map(async (n) => [n, await get(`${n}.mp3`).then((b) => context.decodeAudioData(b))])));
   }
   // Plays a piece of a track, starting now. The clock is the dinner's own.
   play(name, now, from = 0, to = this.script[name].seconds) {
@@ -1400,7 +1420,7 @@ var Practice = class {
   }
   sample(i) {
     const t = i / RATE2, take = this.takes.findLast((x) => t >= x.at && t < x.done);
-    return take ? this.tracks[take.name].mic[Math.floor((t - take.at + take.from) * RATE2)] ?? 0 : 0;
+    return take ? this.tracks[take.name].mic[i + (take.shift ??= Math.round((take.from - take.at) * RATE2))] ?? 0 : 0;
   }
   until(now) {
     return new Promise((go) => this.waits.push({ now, go }));
@@ -1419,8 +1439,16 @@ var Practice = class {
     }
     for (const take of this.takes) {
       for (const e of this.script[take.name].events) {
-        if (e.laugh || e.from < take.from || e.from >= take.to || take.told.has(e.id)) continue;
-        const from = take.at + e.from - take.from, to = take.at + e.to - take.from, late = 0.22;
+        if (e.from < take.from || e.from >= take.to || take.told.has(e.id)) continue;
+        if (e.laugh) {
+          const at = take.at + e.from - take.from;
+          if (this.behind && now > at + 0.5 && at < take.done) {
+            take.told.add(e.id);
+            table.laughed(at, now);
+          }
+          continue;
+        }
+        const from = take.at + e.from - take.from, to = take.at + e.to - take.from, late = LATE;
         if (now < from + late || from > take.done) continue;
         const words = e.text.split(" "), chars = e.text.length, part = Math.min(1, (now - from - late + 0.12) / (to - from));
         let n = 0, k = 0;
@@ -1440,6 +1468,11 @@ var Practice = class {
         }
       }
     }
+    if (this.behind) {
+      const on = this.takes.flatMap((x) => now < x.done ? this.script[x.name].events.filter((e) => now >= x.at + e.from - x.from && now < x.at + e.to - x.from) : []);
+      table.light(on.findLast((e) => e.text)?.who ?? null, false);
+      this.onLaugh?.(on.some((e) => e.laugh));
+    }
     const go = this.waits.filter((w) => now >= w.now);
     this.waits = this.waits.filter((w) => now < w.now);
     go.forEach((w) => w.go());
@@ -1447,9 +1480,8 @@ var Practice = class {
   // While somebody is still speaking, the light says who it is.
   guess(e, id, from, now, table) {
     const line = table.lines.find((l) => l.parts.some((p) => p.id === id));
-    if (line?.who) return null;
-    if (this.behind) return e.who;
-    return table.voice(from, now);
+    if (this.behind || e.teach) return line?.who ? null : e.who;
+    return table.voice(from, now, line?.who);
   }
   // The whole sentence is a better sample of a voice than its first second.
   async finished(e, id, from, to, table) {
@@ -1460,7 +1492,7 @@ var Practice = class {
     if (e.teach) return;
     const answer = await this.listener.said(from, to);
     const who = answer?.id ?? e.who;
-    if (who) table.belongs(id, who, this.now?.() ?? to);
+    if (who) table.belongs(id, who, this.now?.() ?? to, answer?.sure !== false);
     this.judged?.(e, who, answer);
   }
 };
@@ -1471,9 +1503,10 @@ var FAMILY = [["dana", "Mom"], ["jo", "Grandma"], ["theo", "Theo"], ["nia", "Nia
 var calm = matchMedia("(prefers-reduced-motion: reduce)");
 var ease = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 var App = class {
-  constructor({ folder = "./", film: film2 = false } = {}) {
+  constructor({ folder = "./", film: film2 = false, sharper } = {}) {
     this.folder = folder;
     this.film = film2;
+    this.sharper = sharper;
     this.canvas = $("#cloth");
     this.table = new Table();
     this.field = new Field();
@@ -1505,10 +1538,16 @@ var App = class {
   }
   async open() {
     const faces = [`640 30px "Atkinson Hyperlegible Next"`, `500 20px "Libre Caslon Text"`, `italic 400 20px "Libre Caslon Text"`, `30px Yellowtail`].map((f) => document.fonts.load(f));
-    const [pictures] = await Promise.all([loadTable(`${this.folder}table`), ...faces]);
-    this.stage = new Stage(this.canvas, pictures);
-    this.dot = Math.min(2, this.film ? devicePixelRatio : devicePixelRatio || 1);
-    this.prints = [new Print(this.dot), new Print(this.dot)];
+    const [pictures] = await Promise.all([loadTable(`${this.folder}table`, void 0, this.sharper), ...faces]);
+    try {
+      this.stage = new Stage(this.canvas, pictures);
+    } catch (e) {
+      console.warn(e);
+      document.body.toggleAttribute("data-plain", true);
+    }
+    this.dot = this.film ? devicePixelRatio : Math.min(2, devicePixelRatio || 1);
+    this.fine ??= this.dot;
+    this.prints = [new Print(this.fine), new Print(this.fine)];
     this.resize();
     addEventListener("resize", () => this.resize());
     this.canvas.addEventListener("webglcontextlost", () => location.reload());
@@ -1518,8 +1557,8 @@ var App = class {
   resize() {
     const w = innerWidth, h = innerHeight;
     this.l = layTable(w, h, this.people.length, { big: this.big });
-    this.stage.resize(w, h, this.dot);
-    this.field.lay(this.l, this.dot, this.people);
+    this.stage?.resize(w, h, this.dot);
+    this.field.lay(this.l, this.fine, this.people);
     this.title = null;
     this.pattern = null;
     const p = $("#plate"), r = this.l.plate / 2, x = this.l.middle[0] + this.l.guest.x * this.l.scale, y = this.l.middle[1] + this.l.guest.y * this.l.scale;
@@ -1555,21 +1594,25 @@ var App = class {
     table.tick(now);
     for (const e of table.take()) this.on(e, now);
     const words = this.mood === "dinner" ? field.sync(table, now, dt) : false, lamp = this.swing(dt, now), plate = this.serve(dt, now), laying = this.lay(dt);
-    const named = this.mood === "door" && this.laid.talking ? 1 : 0;
+    const named = this.titled || this.mood === "door" && this.laid.talking ? 1 : 0;
     this.titleFade = (this.titleFade ?? 0) + (named - (this.titleFade ?? 0)) * (1 - Math.exp(-dt * (named ? 2 : 6)));
+    const mirth = this.laughing && this.mood !== "pattern" ? 1 : 0;
+    this.mirth = (this.mirth ?? 0) + (mirth - (this.mirth ?? 0)) * (1 - Math.exp(-dt * (mirth ? 9 : 3.5)));
+    field.asks = this.asks;
+    field.named = ease(this.laid.seat0 ?? 0);
     this.near = (this.near ?? 0) + ((this.mood === "door" ? 0 : 1) - (this.near ?? 0)) * (1 - Math.exp(-dt * 3.2));
     const wave = this.shaken !== void 0 ? now - this.shaken : null;
-    if (words || lamp || plate || laying || wave !== null || this.spooned || this.mood === "door" || this.mood === "pattern") this.dirty = 0.4;
+    if (words || lamp || plate || laying || wave !== null || this.spooned || this.mirth > 0.01 || this.mood === "door" || this.mood === "pattern") this.dirty = 0.4;
     if ((this.dirty -= dt) < 0 && !this.film) return;
     this.report(now);
-    if (this.blind) return;
+    if (this.blind || !this.stage) return;
     const scene = this.mood === "dinner" ? field.scene(now) : { words: [], stitches: new Float32Array(0) };
     if (this.mood === "door" || this.titleFade > 0.01) this.entitle(scene);
     if (this.mood === "pattern") this.embroider(scene, now);
     const things = [];
-    const put = (key, t) => {
-      const there = ease(this.laid[key] ?? 0);
-      if (there > 4e-3) things.push({ ...t, there });
+    const fun = calm.matches ? 0 : this.mirth, put = (key, t) => {
+      const there = ease(this.laid[key] ?? 0), i = things.length * 2.4;
+      if (there > 4e-3) things.push(fun < 0.01 ? { ...t, there } : { ...t, there, x: t.x + fun * 0.16 * Math.sin(time * 63 + i), y: t.y + fun * 0.16 * Math.sin(time * 71 + i * 1.7), turn: (t.turn ?? 0) + fun * 7e-3 * Math.sin(time * 57 + i * 2.3) });
     };
     l.things.filter((t) => t.under).forEach((t) => put(t.name, t));
     l.things.filter((t) => !t.under).forEach((t) => put(t.name, t));
@@ -1578,7 +1621,7 @@ var App = class {
     put("talking", { name: "talking", ...guest });
     put("glass", { name: "tap", ...this.spoon(now) });
     const u = 2 * PLATE / 0.98, cool = this.laid.talking === void 0 ? 0 : 1;
-    this.stage.draw({
+    const picture2 = {
       middle: l.middle,
       scale: l.scale,
       thread: 3,
@@ -1595,8 +1638,10 @@ var App = class {
       things,
       ink: this.plate.prints.map((p) => ({ block: p.print, x: guest.x, y: guest.y, wide: u, high: u, there: ease(p.there) * ease(this.laid.talking ?? 0) })),
       rings: this.rings(now),
-      camera: this.camera
-    });
+      shiver: [fun * 0.5, time]
+    };
+    this.direct?.(picture2);
+    this.stage.draw(picture2);
   }
   // How far the plate must move down so that the start page has room for its words. In cm.
   away(l) {
@@ -1726,18 +1771,18 @@ var App = class {
   entitle(scene) {
     const { l } = this;
     if (!this.title) {
-      const size = Math.min(l.width * (l.phone ? 0.2 : 0.125), l.height * 0.2, 190), t2 = new Saying(size, 1e6, this.dot, { ...FACES.name, lead: 1.25 });
-      t2.set([{ text: "Never Mind", at: this.time * 1e3 }]);
+      const size = Math.min(l.width * (l.phone ? 0.2 : 0.125), l.height * 0.2, 190), t2 = new Saying(size, 1e6, this.fine, { ...FACES.name, lead: 1.25 });
+      t2.set([{ text: "Never Mind", at: (this.titledAt ?? this.time) * 1e3 }]);
       this.title = t2;
     }
     this.title.draw(this.time * 1e3);
-    const t = this.title, y = (parseFloat(getComputedStyle($("#door")).paddingTop) || l.height * 0.33) - t.high * 0.62;
+    const t = this.title, y = this.titleY ?? (parseFloat(getComputedStyle($("#door")).paddingTop) || l.height * 0.33) - t.high * 0.62;
     scene.words.push({ block: t, x: l.width / 2 + t.outer[0] / 2 - t.pad - t.wide / 2, y, w: t.outer[0], h: t.outer[1], colour: [0.99, 0.95, 0.86], there: this.titleFade });
   }
   embroider(scene, now) {
     const { l } = this, room = (l.guest.y - PLATE) * l.scale + l.middle[1] - 30, high = room * 0.72;
     this.pattern ??= sampler(this.table.lines, this.field, l, Math.min(l.width - 48, 820), high);
-    const y = room * 0.5 + 6, come = Math.min(1, (now - this.patternAt) / 2.2), s = this.pattern.stitches, n = Math.floor(s.length / 8 * come) * 8, gone = this.shaken !== void 0 ? ease((now - this.shaken) / 0.9) : 0;
+    const y = this.patternY ?? room * 0.5 + 6, come = Math.min(1, (now - this.patternAt) / (this.patternTime ?? 2.2)), s = this.pattern.stitches, n = Math.floor(s.length / 8 * come) * 8, gone = this.shaken !== void 0 ? ease((now - this.shaken) / 0.9) : 0;
     const out = new Float32Array(n);
     for (let i = 0; i < n; i += 8) {
       out.set(s.slice(i, i + 8), i);
@@ -1748,7 +1793,7 @@ var App = class {
       out[i + 7] *= 1 - gone;
     }
     scene.stitches = out;
-    scene.thick = 1;
+    scene.thick = 2.5;
   }
   // ---------------------------------------------------------------- what happens at the table
   on(e, now) {
@@ -1762,17 +1807,28 @@ var App = class {
       this.onServed?.(e.what, now);
     }
     if (e.kind === "called") navigator.vibrate?.([80, 60, 80]);
+    if (e.kind === "closing") this.play("hum");
+    if (e.kind === "stopped") this.hush();
     if (e.kind === "speak") this.speak(e, now);
   }
   play(name) {
     const b = this.practice?.extra?.[name] ?? this.sounds?.[name];
     this.score?.push([this.time, name]);
     if (!b || !this.context || !this.out) return b?.duration ?? 1;
-    const s = this.context.createBufferSource();
+    const s = this.context.createBufferSource(), g = this.context.createGain();
     s.buffer = b;
-    s.connect(this.out);
+    s.connect(g).connect(this.out);
     s.start();
+    if (name === "hum") this.hum = { s, g };
     return b.duration;
+  }
+  hush() {
+    const { hum, context } = this;
+    if (hum) {
+      hum.g.gain.setTargetAtTime(0, context.currentTime, 0.06);
+      hum.s.stop(context.currentTime + 0.5);
+      this.hum = null;
+    }
   }
   // Plays a sound that came over the network, to its end.
   async sound(data) {
@@ -1823,14 +1879,14 @@ var App = class {
     const log = $("#log"), name = (id) => id === "me" ? "You" : id === "sound" ? "" : this.people.find((p2) => p2.id === id)?.name ?? "Somebody";
     this.listed ??= /* @__PURE__ */ new Map();
     for (const line of this.table.lines) {
-      const key = `${line.who}|${line.text}|${line.laugh}|${line.final}`, old = this.listed.get(line.id);
+      const key = `${line.who}|${line.sure}|${line.text}|${line.laugh}|${line.final}`, old = this.listed.get(line.id);
       if (old?.key === key || !line.text || line.who === null) continue;
       if (!line.final && !this.listOpen) continue;
       const li = old?.li ?? document.createElement("li");
       li.textContent = "";
       const who = document.createElement(line.who === "me" || line.who === "sound" ? "span" : "button"), say = document.createElement("span");
       who.className = "who";
-      who.textContent = name(line.who);
+      who.textContent = name(line.who) + (line.sure === false ? "?" : "");
       who.style.setProperty("--c", line.who === "me" ? "#f4f1ea" : this.people.find((p2) => p2.id === line.who)?.colour ?? "#c3cbe0");
       if (who.type) {
         who.type = "button";
@@ -1906,18 +1962,18 @@ var ABOUT = `
 <p>This tablecloth is made for that dinner. A tablet stands in front of the Deaf guest, with its camera on them and its microphone open to the table.</p>
 <h3>What it does</h3>
 <dl>
-<dt>Who is speaking</dt><dd>Everybody says one sentence when they sit down. After that the light moves to whoever speaks, and their words stand in front of their place, in their own color. If a line lies at the wrong place, open the list and tap the name. The page learns from it.</dd>
+<dt>Who is speaking</dt><dd>Everybody says one sentence when they sit down. After that the light moves to whoever speaks, and their words stand in front of their place, in their own color. If it isn\u2019t sure who spoke, the line is woven in a paler thread, and the list has a question mark behind the name. Tap a wrong name to correct it. The page learns from that.</dd>
 <dt>What the laugh was about</dt><dd>When everybody laughs, the line just before it is printed on the guest\u2019s plate.</dd>
 <dt>\u201CNever mind\u201D</dt><dd>When somebody says it, the plate shows what the talk was about.</dd>
-<dt>The guest\u2019s turn</dt><dd>In a signed conversation one person has the floor, and anybody can see who. At a hearing table nobody sees a hand go up. So when the guest starts to sign, a spoon taps a glass, and once more if the others go on. The words appear on the plate. A ring closes around it for three seconds, and a tap stops it. Only then does the page speak them.</dd>
+<dt>The guest\u2019s turn</dt><dd>In a signed conversation one person has the floor, and anybody can see who. At a hearing table nobody sees a hand go up. So when the guest starts to sign, a spoon taps a glass, and once more if the others go on. The words appear on the plate. A ring closes around it for three seconds, and a tap stops it. Meanwhile the glass hums, so that the table knows words are coming. Only then does the page speak them.</dd>
 <dt>Afterwards</dt><dd>What the others said in the meantime is on the plate. And after dinner the cloth is shaken out: every word of the evening is gone.</dd>
 </dl>
 <h3>Who does what</h3>
 <p><b>Sign-Speak</b> reads the guest\u2019s signing (IRIS 5), notices when the hands go up and come down, writes down what the hearing people say, and speaks for the guest. <b>This device</b> finds out whose voice it is, who talks over whom, and when everybody laughs. Three small models do that right here in the page.</p>
 <h3>How well</h3>
 <table>
-<tr><th>Whose voice is it?</th><td>In recordings of six real meetings it learned each voice from one sentence. After that it named the right person for 79 of 86 sentences spoken by one person at a time. When it isn\u2019t sure, the light stays where it is.</td></tr>
-<tr><th>The practice dinner</th><td>All 40 sentences go to the right person. The light needs about half a second.</td></tr>
+<tr><th>Whose voice is it?</th><td>In recordings of five real meetings it learned each voice from one sentence. After that it named the right person for 64 of 73 sentences spoken by one person at a time. It was sure about 58 of them, and right about 55 of those.</td></tr>
+<tr><th>The practice dinner</th><td>In our last run 32 of 33 sentences went to the right person. The light needs about half a second to find a new voice.</td></tr>
 <tr><th>Was that a laugh?</th><td>In 1,600 test recordings it caught 7 of 10 laughs. In 3 of 100 without one it heard a laugh that wasn\u2019t there.</td></tr>
 </table>
 <h3>What it can\u2019t do</h3>
@@ -1969,6 +2025,12 @@ var Clock = class {
       this.talk.delete(k);
     }
   }
+  // The tenths of a second with a voice in them
+  voiced(from, to) {
+    const out = [];
+    for (let k = Math.ceil(from * 10); k < to * 10; k++) if (this.talk.get(k)) out.push(k);
+    return out;
+  }
   // A sentence came back at the moment `now` with times of its own.
   add(from, to, now) {
     if (!(to > from)) return;
@@ -2019,11 +2081,10 @@ var TROUBLE = {
 };
 var Call = class {
   // table: the model that gets the words. now: the page's clock in seconds.
-  constructor({ key, home = HOME, table, now, names = [], onState = () => {
+  constructor({ key, home = HOME, table, now, clock = new Clock(), names = [], onState = () => {
   }, onTrouble = () => {
   } }) {
-    Object.assign(this, { key, home, table, now, names, onState, onTrouble });
-    this.clock = new Clock();
+    Object.assign(this, { key, home, table, now, clock, names, onState, onTrouble });
     this.said = /* @__PURE__ */ new Map();
     this.count = 0;
     this.tries = 0;
@@ -2298,9 +2359,11 @@ async function dinner(app2, set, { mood: mood2, note: note2, look: look2, evenin
   }
   const get = async (n) => app2.context.decodeAudioData(await (await fetch(`${app2.folder}dinner/${n}.mp3`)).arrayBuffer());
   app2.listener ??= new Listener(app2.folder, { onLook: look2, onFail: (e) => console.warn("listener:", e) });
-  const [soft, loud] = await Promise.all([get("glass"), get("glass-loud"), app2.listener.ready]);
-  app2.sounds = { glass: soft, "glass-loud": loud };
+  const [soft, loud, hum] = await Promise.all([get("glass"), get("glass-loud"), get("hum"), app2.listener.ready]);
+  app2.sounds = { glass: soft, "glass-loud": loud, hum };
   app2.listener.forget();
+  app2.ear = new Clock();
+  app2.lately = null;
   const quiet = new Float32Array(4800);
   let heard = 0;
   const stop = await microphone(app2, set.stream, (hop, time) => {
@@ -2329,6 +2392,7 @@ async function dinner(app2, set, { mood: mood2, note: note2, look: look2, evenin
     key: set.key,
     table: t,
     now,
+    clock: app2.ear,
     names: [...set.names, set.me].filter(Boolean),
     ...app2.config?.home ? { home: app2.config.home } : {},
     onState: (s, place) => {
@@ -2351,7 +2415,7 @@ async function dinner(app2, set, { mood: mood2, note: note2, look: look2, evenin
   });
   call.whose = async (id, from, to) => {
     const a = await app2.listener.said(from, to);
-    if (a) t.belongs(id, a.id ?? "?", now());
+    if (a) t.belongs(id, a.id ?? "?", now(), a.sure !== false);
   };
   app2.speakReal = (text) => call.speak(text, (sound) => app2.sound(sound), set.voice);
   await call.open(set.stream).catch((e) => call.onTrouble(e.message));
@@ -2368,22 +2432,16 @@ async function dinner(app2, set, { mood: mood2, note: note2, look: look2, evenin
   mood2("door");
 }
 async function sentence(app2, from) {
-  let first = null, last = null, long = 0;
   for (; ; ) {
     await app2.after(0.15);
-    const l = app2.lately;
-    if (!l || l.time < from + 0.3) continue;
-    if (l.speaking !== null) {
-      first ??= l.time - 0.3;
-      if (l.time !== last) long += 0.3;
-      last = l.time;
-    }
-    if (first !== null && long >= 1.8 && app2.now - last > 0.9) return { from: Math.max(from, first), to: last };
-    if (first !== null && long >= 6) return { from: first, to: last };
-    if (first !== null && app2.now - last > 2.5) {
-      first = null;
-      long = 0;
-    }
+    const now = Math.floor((app2.lately?.time ?? 0) * 10), on = app2.ear.voiced(from, now / 10);
+    if (!on.length) continue;
+    let start = 0;
+    on.forEach((k, i) => {
+      if (i && k - on[i - 1] > 25) start = i;
+    });
+    const said = on.slice(start), last = said.at(-1);
+    if (said.length >= 15 && now - last > 8 || said.length > 60) return { from: said[0] / 10, to: (last + 1) / 10 };
   }
 }
 
@@ -2476,8 +2534,8 @@ async function practice() {
   const p = app.practice = new Practice(app.folder, app.listener);
   p.score = app.score;
   p.clock = () => app.time;
-  p.onBehind = () => {
-    app.slow = true;
+  p.onLaugh = (on) => {
+    app.laughing = on;
   };
   await Promise.all([p.load(app.context ?? new OfflineAudioContext(2, 1, 48e3)), app.listener.ready.catch((e) => {
     console.warn(e);
@@ -2511,10 +2569,13 @@ async function practice() {
   const hello = p.play("hello", 0);
   for (const e of p.script.hello.events) e.teach = true;
   for (const e of p.script.hello.events) {
-    await p.until(hello.at + e.to + 0.35);
+    app.asks = e.who;
+    await p.until(hello.at + e.to + 0.5);
     if (p.listener) await Promise.race([p.listener.teach(e.who, hello.at + e.from, hello.at + e.to), p.until(hello.at + e.to + 2)]);
     t.belongs(`hello-${hello.at.toFixed(2)}-${e.id}`, e.who, now());
   }
+  await p.until(hello.done - 0.3);
+  app.asks = null;
   await p.until(hello.done + 0.2);
   note(p.behind ? "The light moves to whoever is speaking. This device is too slow to find that out by itself, so here the light follows the script." : "The light moves to whoever is speaking, and their words are woven into the cloth in front of them.");
   const dinner2 = p.play("dinner", now());
@@ -2585,12 +2646,13 @@ function look(d) {
   const t = app.table;
   if (!app.practice && !app.real || app.practice?.behind) return;
   app.lately = d.look;
+  app.ear?.heard(d.look.time, d.look.talk);
   if (app.asks) return;
   t.light(d.look.speaking, d.look.together, d.look.since, d.look.sure);
-  app.call?.clock.heard(d.look.time, d.look.talk);
   const still = d.look.talk.join("").lastIndexOf("0000");
   if (still >= 0) t.paused(d.look.time - (d.look.talk.length - still) / 10);
   const laugh = d.laugh ?? d.ended;
+  app.laughing = !!d.laugh && d.laugh.to > d.look.time - 0.7;
   if (laugh) t.laughed(laugh.flare ?? laugh.from, app.now);
   if (app.real) for (const n of d.named) t.noise(n, app.now);
 }
@@ -2635,6 +2697,7 @@ $3("#real").onclick = () => {
   }
   sheet2("#setup");
 };
+if (!window.WebGL2RenderingContext) document.body.toggleAttribute("data-plain", true);
 $3("#open").onclick = () => {
   app.listOpen = true;
   app.listed?.clear();
@@ -2679,5 +2742,6 @@ document.addEventListener("visibilitychange", () => {
 Object.assign(app, { look, sit: practice });
 app.config = await fetch(`${app.folder}config.json`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
 await app.open();
+if (document.body.hasAttribute("data-plain")) app.listOpen = true;
 app.toLay = { talking: 1 };
 document.body.dataset.ready = "1";

@@ -52,6 +52,7 @@ export function taken(l) {
   for (const s of l.seats) out.push({ at: px(l, s.x, s.y), r: SEAT * l.scale + 8 });
   const round = { bread: 17, gravy: 11, pie: 14, potatoes: 15, beans: 11.8, glass: 4.6 };
   for (const t of l.things) out.push({ at: px(l, t.x, t.y), r: (round[t.name] ?? 10) * l.scale + 6 });
+  for (const along of [-6, -1, 4, 8]) out.push({ at: px(l, l.spoon.x - along * Math.sin(l.spoon.turn), l.spoon.y + along * Math.cos(l.spoon.turn)), r: (along < 0 ? 2.6 : 1.4) * l.scale + 4 });
   return out;
 }
 
@@ -59,14 +60,15 @@ export function taken(l) {
 export function nameAt(l, seat) {
   const [x, y] = px(l, seat.x, seat.y), r = SEAT * l.scale;
   if (seat.edge === 'top') return { x, y: y + r + l.size * 0.62, side: 'middle' };
+  if (!l.phone) return { x: seat.edge === 'left' ? x + r + l.size * 0.55 : x - r - l.size * 0.55, y: y - l.size * 1.1, side: seat.edge };      // beside the plate, above the words
   return { x: seat.edge === 'left' ? Math.max(10, x - r * 0.2) : Math.min(l.width - 10, x + r * 0.2), y: y + r + l.size * 0.55, side: seat.edge };
 }
 
 export function wish(l, seat, w, h) {
   const [x, y] = px(l, seat.x, seat.y), r = SEAT * l.scale, gap = l.size * 0.55;
   if (seat.edge === 'top') return [Math.min(l.width - w - 14, Math.max(14, x - w / 2)), y + r + l.size * 1.35];
-  if (seat.edge === 'left') return [x + r + gap, y - h / 2];
-  return [x - r - gap - w, y - h / 2];
+  const from = l.phone ? y - h / 2 : y - l.size * 0.42;
+  return [seat.edge === 'left' ? x + r + gap : x - r - gap - w, from];
 }
 
 const meets = (x, y, w, h, c) => { const dx = c.at[0] - Math.max(x, Math.min(c.at[0], x + w)), dy = c.at[1] - Math.max(y, Math.min(c.at[1], y + h)); return dx * dx + dy * dy < c.r * c.r; };

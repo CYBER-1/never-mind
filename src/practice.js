@@ -5,7 +5,7 @@
 
 import { RATE } from './ears/who.js';
 
-const HOP = RATE * 0.3;
+const HOP = RATE * 0.3, LATE = 0.45;             // words need about half a second, as they do in a real call
 
 export class Practice {
   constructor(folder, listener) {
@@ -22,7 +22,7 @@ export class Practice {
       const [room, mic] = await Promise.all([get(`${n}.mp3`).then((b) => context.decodeAudioData(b)), get(`${n}-mic.flac`).then((b) => small.decodeAudioData(b))]);
       return [n, { room, mic: mic.getChannelData(0) }];
     })));
-    this.extra = Object.fromEntries(await Promise.all(['piano-1', 'piano-2', 'glass', 'glass-loud'].map(async (n) => [n, await get(`${n}.mp3`).then((b) => context.decodeAudioData(b))])));
+    this.extra = Object.fromEntries(await Promise.all(['piano-1', 'piano-2', 'glass', 'glass-loud', 'hum'].map(async (n) => [n, await get(`${n}.mp3`).then((b) => context.decodeAudioData(b))])));
   }
 
   // Plays a piece of a track, starting now. The clock is the dinner's own.
@@ -48,7 +48,7 @@ export class Practice {
 
   sample(i) {
     const t = i / RATE, take = this.takes.findLast((x) => t >= x.at && t < x.done);
-    return take ? this.tracks[take.name].mic[Math.floor((t - take.at + take.from) * RATE)] ?? 0 : 0;
+    return take ? this.tracks[take.name].mic[i + (take.shift ??= Math.round((take.from - take.at) * RATE))] ?? 0 : 0;
   }
 
   until(now) { return new Promise((go) => this.waits.push({ now, go })); }
@@ -63,8 +63,9 @@ export class Practice {
     }
     for (const take of this.takes) {
       for (const e of this.script[take.name].events) {
-        if (e.laugh || e.from < take.from || e.from >= take.to || take.told.has(e.id)) continue;
-        const from = take.at + e.from - take.from, to = take.at + e.to - take.from, late = 0.22;
+        if (e.from < take.from || e.from >= take.to || take.told.has(e.id)) continue;
+        if (e.laugh) { const at = take.at + e.from - take.from; if (this.behind && now > at + 0.5 && at < take.done) { take.told.add(e.id); table.laughed(at, now); } continue; }
+        const from = take.at + e.from - take.from, to = take.at + e.to - take.from, late = LATE;
         if (now < from + late || from > take.done) continue;
         const words = e.text.split(' '), chars = e.text.length, part = Math.min(1, (now - from - late + 0.12) / (to - from));
         let n = 0, k = 0;
@@ -76,6 +77,11 @@ export class Practice {
         if (all) { take.told.add(e.id); this.finished(e, id, from, to, table); }
       }
     }
+    if (this.behind) {                                                      // then the script says who speaks and who laughs
+      const on = this.takes.flatMap((x) => (now < x.done ? this.script[x.name].events.filter((e) => now >= x.at + e.from - x.from && now < x.at + e.to - x.from) : []));
+      table.light(on.findLast((e) => e.text)?.who ?? null, false);
+      this.onLaugh?.(on.some((e) => e.laugh));
+    }
     const go = this.waits.filter((w) => now >= w.now);
     this.waits = this.waits.filter((w) => now < w.now);
     go.forEach((w) => w.go());
@@ -84,9 +90,8 @@ export class Practice {
   // While somebody is still speaking, the light says who it is.
   guess(e, id, from, now, table) {
     const line = table.lines.find((l) => l.parts.some((p) => p.id === id));
-    if (line?.who) return null;
-    if (this.behind) return e.who;
-    return table.voice(from, now);
+    if (this.behind || e.teach) return line?.who ? null : e.who;           // everybody says their name when it is their turn
+    return table.voice(from, now, line?.who);
   }
 
   // The whole sentence is a better sample of a voice than its first second.
@@ -95,7 +100,7 @@ export class Practice {
     if (e.teach) return;
     const answer = await this.listener.said(from, to);
     const who = answer?.id ?? e.who;
-    if (who) table.belongs(id, who, this.now?.() ?? to);
+    if (who) table.belongs(id, who, this.now?.() ?? to, answer?.sure !== false);
     this.judged?.(e, who, answer);
   }
 }

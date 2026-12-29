@@ -131,6 +131,7 @@ var OFFSET = 495;
 var ROW = 160;
 var BANDS = 80;
 var KEEP = 9e3;
+var TALK = 60;
 var LONG = 320;
 var CLASSES = [[], [0], [1], [2], [0, 1], [0, 2], [1, 2]];
 var LIMITS = {
@@ -197,7 +198,7 @@ var Who = class {
     }
     const start = this.count - this.window / ROW, frame2 = (r2) => Math.min(frames - 1, Math.max(0, Math.round(((r2 - start) * ROW + 200 - OFFSET) / STEP)));
     for (let r2 = Math.max(0, start); r2 < this.count; r2++) this.voices[r2 % KEEP] = many[frame2(r2)];
-    const end = Math.floor(this.count / 10), talk = Array.from({ length: Math.min(15, end) }, (_, i, k = (end - Math.min(15, end) + i) * 10) => {
+    const end = Math.floor(this.count / 10), talk = Array.from({ length: Math.min(TALK, end) }, (_, i, k = (end - Math.min(TALK, end) + i) * 10) => {
       let n = 0;
       for (let j = 0; j < 10; j++) if (this.voices[(k + j) % KEEP]) n++;
       return n > 4 ? 1 : 0;

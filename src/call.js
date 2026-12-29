@@ -13,9 +13,8 @@ const TROUBLE = {
 
 export class Call {
   // table: the model that gets the words. now: the page's clock in seconds.
-  constructor({ key, home = HOME, table, now, names = [], onState = () => {}, onTrouble = () => {} }) {
-    Object.assign(this, { key, home, table, now, names, onState, onTrouble });
-    this.clock = new Clock();
+  constructor({ key, home = HOME, table, now, clock = new Clock(), names = [], onState = () => {}, onTrouble = () => {} }) {
+    Object.assign(this, { key, home, table, now, clock, names, onState, onTrouble });
     this.said = new Map();
     this.count = 0;
     this.tries = 0;

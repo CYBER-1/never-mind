@@ -29,6 +29,7 @@ uniform vec3 uCamera;                   // the film moves over the table: by how
 uniform float uScale, uReach, uThread;  // css pixels per cm, how far the lamp reaches, a thread's width in css pixels
 uniform vec3 uLamp, uSecond, uDye;       // the lamp over whoever speaks, and a small light at the guest's plate
 uniform vec4 uWave;                     // shaking the cloth out: x, y, how far the wave has come, how high it is
+uniform vec2 uShiver;                   // everybody laughs: how much, and the time
 uniform sampler2D uLinen, uWords;
 ${LIGHT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -48,6 +49,7 @@ void main() {
     float d = distance(p, uWave.xy) - uWave.z;
     bend = normalize(p - uWave.xy + 1e-4) * cos(d * 0.16) * exp(-d * d * 0.0011) * uWave.w;
   }
+  if (uShiver.x > 0.0) bend += (vec2(noise(p * 0.24 + uShiver.y * 8.0), noise(p * 0.24 - uShiver.y * 7.0 + 31.0)) - 0.5) * uShiver.x;
   vec3 linen = texture(uLinen, p / 64.0).rgb;
   vec2 n = (linen.rg - 0.5) * vec2(2.5, -2.5);
   n += vec2(crease(p.x, noise(p.yx * 0.05) * 1.4), crease(p.y + 6.0, noise(p * 0.05 + 7.0) * 1.4));
@@ -154,15 +156,15 @@ void main() {
   colour = vec4(uColour * a, a);
 }`;
 export const STITCH = `#version 300 es
-in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView; uniform vec3 uCamera;
+in vec2 at; in vec4 ends; in vec4 tint; out vec2 q; out vec4 colour; flat out float along; uniform vec2 uView; uniform vec3 uCamera; uniform float uThick;
 void main() {
-  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = 3.6;
+  vec2 a = ends.xy, b = ends.zw, d = b - a; float l = length(d); d /= max(l, 1e-4); vec2 s = vec2(-d.y, d.x); float r = uThick + 2.0;
   q = vec2(mix(-r, l + r, at.x), mix(-r, r, at.y)); along = l; colour = tint;
   vec2 px = ((a + d * q.x + s * q.y) * uCamera.z + uCamera.xy) / uView; gl_Position = vec4(px.x * 2.0 - 1.0, 1.0 - px.y * 2.0, 0.0, 1.0);
 }`;
 export const STITCHED = `#version 300 es
 precision highp float;
-in vec2 q; in vec4 colour; flat in float along; out vec4 o; uniform float uThick;
+in vec2 q; in vec4 colour; flat in float along; out vec4 o; uniform highp float uThick;
 void main() { float d = length(vec2(q.x - clamp(q.x, 0.0, along), q.y)), a = smoothstep(uThick, uThick - 0.9, d) * colour.a; o = vec4(colour.rgb * a, a); }`;
 
 // ---------------------------------------------------------------- from light to the screen

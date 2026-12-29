@@ -5,7 +5,7 @@
 Once with two ears at the guest's place (for the film and for people who want to listen),
 once with the microphone of the tablet that stands there (what the page works with).
 Every reflection up to the sixth wall is calculated, the rest of the echo is noise that dies
-away. `sounds` holds the recordings from Freesound listed in dinner/SOUNDS.md, all of them CC0.
+away. `sounds` holds the recordings from Freesound listed in SOURCES.md, all of them CC0.
 `truth.json` says who really spoke when, for the test in test/hears.
 """
 import json
@@ -183,4 +183,5 @@ def main():
     (out / "truth.json").write_text(json.dumps(truth, indent=1))
 
 
-main()
+if __name__ == "__main__":
+    main()

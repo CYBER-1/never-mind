@@ -15,6 +15,9 @@ export class Clock {
     if (this.talk.size > 1800) for (const k of this.talk.keys()) { if (this.talk.size <= 1200) break; this.talk.delete(k); }
   }
 
+  // The tenths of a second with a voice in them
+  voiced(from, to) { const out = []; for (let k = Math.ceil(from * 10); k < to * 10; k++) if (this.talk.get(k)) out.push(k); return out; }
+
   // A sentence came back at the moment `now` with times of its own.
   add(from, to, now) {
     if (!(to > from)) return;

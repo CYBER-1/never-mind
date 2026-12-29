@@ -4,6 +4,7 @@
 import { THREADS } from './cloth/field.js';
 import { Listener } from './listen.js';
 import { Call } from './call.js';
+import { Clock } from './clock.js';
 import { store } from './app.js';
 
 const $ = (s) => document.querySelector(s);
@@ -86,9 +87,9 @@ export async function dinner(app, set, { mood, note, look, evening }) {
   for (const i of app.people.keys()) { lay(`seat${i}`); await app.after(0.16); }
   const get = async (n) => app.context.decodeAudioData(await (await fetch(`${app.folder}dinner/${n}.mp3`)).arrayBuffer());
   app.listener ??= new Listener(app.folder, { onLook: look, onFail: (e) => console.warn('listener:', e) });
-  const [soft, loud] = await Promise.all([get('glass'), get('glass-loud'), app.listener.ready]);
-  app.sounds = { glass: soft, 'glass-loud': loud };
-  app.listener.forget();
+  const [soft, loud, hum] = await Promise.all([get('glass'), get('glass-loud'), get('hum'), app.listener.ready]);
+  app.sounds = { glass: soft, 'glass-loud': loud, hum };
+  app.listener.forget(); app.ear = new Clock(); app.lately = null;
 
   // The clock starts with the first sound.
   const quiet = new Float32Array(4800);
@@ -117,11 +118,11 @@ export async function dinner(app, set, { mood, note, look, evening }) {
   // The call
   note('Calling Sign-Speak.', [], false, true);
   const call = app.call = new Call({
-    key: set.key, table: t, now, names: [...set.names, set.me].filter(Boolean), ...(app.config?.home ? { home: app.config.home } : {}),
+    key: set.key, table: t, now, clock: app.ear, names: [...set.names, set.me].filter(Boolean), ...(app.config?.home ? { home: app.config.home } : {}),
     onState: (s, place) => { app.line = s; if (s === 'open') note(set.greeted ? null : 'The table is ready. Talk, sign and eat.'); if (s === 'waiting') note(`Sign-Speak is full. Your place in line: ${place}.`, [], false, true); if (s === 'calling' && set.greeted) note('The line broke. Calling again.', [], false, true); if (s === 'open' && !set.greeted) { set.greeted = true; app.after(6).then(() => note(null)); } },
     onTrouble: (text) => note(text, ['Try again', 'End the dinner']).then((r) => { if (r?.chose === 'Try again') { call.over = false; call.tries = 0; call.open(set.stream).catch((e) => call.onTrouble(e.message)); } else if (r) $('#leave').click(); }),
   });
-  call.whose = async (id, from, to) => { const a = await app.listener.said(from, to); if (a) t.belongs(id, a.id ?? '?', now()); };
+  call.whose = async (id, from, to) => { const a = await app.listener.said(from, to); if (a) t.belongs(id, a.id ?? '?', now(), a.sure !== false); };
   app.speakReal = (text) => call.speak(text, (sound) => app.sound(sound), set.voice);
   await call.open(set.stream).catch((e) => call.onTrouble(e.message));
 
@@ -133,16 +134,15 @@ export async function dinner(app, set, { mood, note, look, evening }) {
   mood('door');
 }
 
-// Waits for a sentence of at least two seconds with a pause after it.
+// Waits for a sentence: at least a second and a half of voice, and then a pause.
 async function sentence(app, from) {
-  let first = null, last = null, long = 0;
   for (;;) {
     await app.after(0.15);
-    const l = app.lately;
-    if (!l || l.time < from + 0.3) continue;
-    if (l.speaking !== null) { first ??= l.time - 0.3; if (l.time !== last) long += 0.3; last = l.time; }
-    if (first !== null && long >= 1.8 && app.now - last > 0.9) return { from: Math.max(from, first), to: last };
-    if (first !== null && long >= 6) return { from: first, to: last };
-    if (first !== null && app.now - last > 2.5) { first = null; long = 0; }
+    const now = Math.floor((app.lately?.time ?? 0) * 10), on = app.ear.voiced(from, now / 10);
+    if (!on.length) continue;
+    let start = 0;
+    on.forEach((k, i) => { if (i && k - on[i - 1] > 25) start = i; });                    // what came before a long silence was not meant
+    const said = on.slice(start), last = said.at(-1);
+    if ((said.length >= 15 && now - last > 8) || said.length > 60) return { from: said[0] / 10, to: (last + 1) / 10 };
   }
 }

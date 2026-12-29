@@ -76,10 +76,11 @@ export class Table {
   }
 
   // The voice of a piece is known now, or known better than before.
-  belongs(id, who, now) {
+  belongs(id, who, now, sure = true) {
     const line = this.lines.find((l) => l.parts.some((p) => p.id === id));
     if (!line) return;
     const part = line.parts.find((p) => p.id === id);
+    part.sure = sure; line.sure = line.parts.every((p) => p.sure !== false);
     if (part.who === who) { line.who ??= who; return; }
     part.who = who;
     if (line.parts.length === 1) { line.who = who; return; }
@@ -87,7 +88,7 @@ export class Table {
     line.parts = line.parts.filter((p) => p !== part);
     line.from = Math.min(...line.parts.map((p) => p.from)); line.to = Math.max(...line.parts.map((p) => p.to));
     this.spell(line, now);
-    const own = { id: `l${++this.count}`, who, parts: [part], from: part.from, to: part.to, words: [], final: part.final, laugh: false };
+    const own = { id: `l${++this.count}`, who, sure, parts: [part], from: part.from, to: part.to, words: [], final: part.final, laugh: false };
     this.spell(own, now);
     this.lines.splice(this.lines.indexOf(line) + 1, 0, own);
   }
@@ -98,7 +99,7 @@ export class Table {
     if (!line || line.who === who) return null;
     const wrong = line.who;
     line.who = who;
-    line.parts.forEach((p) => { p.who = who; });
+    line.parts.forEach((p) => { p.who = who; p.sure = true; }); line.sure = true;
     line.corrected = now;
     return { who, from: line.from, to: line.to, wrong: wrong === '?' ? null : wrong };
   }
@@ -145,10 +146,13 @@ export class Table {
   light(who, together, turn = null, sure = true) { this.lamp = who; this.together = together; this.turn = turn; this.sure = sure; }
 
   // Whose words are these, that began at `from`? In the first moments the light may still be on
-  // the one who spoke before. Then it is better to wait.
-  voice(from, now) {
+  // the one who spoke before. Then it is better to wait. had: where the words stand already. They
+  // move once more if the light has found out that somebody else began to speak at that moment.
+  voice(from, now, had = null) {
     if (this.lamp === null || this.lamp === '?') return null;
-    return this.turn === null || this.turn > from - 0.35 || now - from > (this.sure ? 0.8 : 1.5) ? this.lamp : null;
+    const mine = this.turn === null || Math.abs(this.turn - from) < 0.35;
+    if (had) return this.sure && mine && this.lamp !== had ? this.lamp : null;
+    return mine || now - from > (this.sure ? 0.8 : 1.5) ? this.lamp : null;
   }
 
   serve(kind, lines, now) {
@@ -168,7 +172,7 @@ export class Table {
       if (this.busy(now)) this.tap(now);
     } else if (on) {
       f.still = null;
-      if (f.state === 'closing') { f.state = 'mine'; f.closes = null; }                      // more is coming, so the ring opens again
+      if (f.state === 'closing') { f.state = 'mine'; f.closes = null; this.emit('stopped'); } // more is coming, so the ring opens again
     } else if (f.state === 'mine') f.still = now;
   }
 
@@ -197,9 +201,9 @@ export class Table {
   // The talk has stopped for a moment. Whoever speaks now has noticed the guest.
   paused(from) { const f = this.floor; if (f.taps && from > f.tapped) f.paused = true; }
 
-  hold(now) { const f = this.floor; if (f.state === 'closing') { f.state = 'held'; f.closes = null; f.since = now; } }
+  hold(now) { const f = this.floor; if (f.state === 'closing') { f.state = 'held'; f.closes = null; f.since = now; this.emit('stopped'); } }
 
-  say(when) { const f = this.floor; if (!f.text) return; f.state = 'closing'; f.closes = when; f.opened = f.how === 'typed' ? null : (f.opened ?? when); }
+  say(when) { const f = this.floor; if (!f.text) return; f.state = 'closing'; f.closes = when; f.opened = f.how === 'typed' ? null : (f.opened ?? when); if (f.how !== 'typed') this.emit('closing'); }
 
   drop() { this.floor = { state: 'open', text: '', since: 0, taps: 0 }; }
 

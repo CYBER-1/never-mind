@@ -3,6 +3,8 @@
   --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
 }
+@media (min-width: 1500px) and (min-height: 800px) { html { font-size: 118.75%; } }
+@media (min-width: 2200px) and (min-height: 1100px) { html { font-size: 150%; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); overscroll-behavior: none; }
 body { font: 500 1.0625rem/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; color: var(--thread); -webkit-tap-highlight-color: transparent; }
@@ -103,3 +105,10 @@ body:not([data-real]) #type, body[data-mood=pattern] #bar { display: none; }
 .trouble { border-left: 4px solid #b3261e; padding-left: 12px; }
 .page form .card { width: 100%; margin-top: 1rem; }
 @media (max-width: 760px) { .page th { width: auto; display: block; padding-bottom: 0; } .page td { display: block; border: 0; padding-top: .1rem; } }
+
+/* Without WebGL: no cloth, but every word. */
+body[data-plain] #cloth { background: #1c2a56; }
+body[data-plain] #dinner #list { display: block !important; left: 0; width: auto; background: none; box-shadow: none; padding-bottom: 45vh; }
+body[data-plain] #served { position: fixed; z-index: 5; left: 50%; bottom: 84px; translate: -50% 0; width: min(24rem, 92vw); height: auto; clip-path: none; white-space: normal; background: #f6efdf; color: var(--cobalt); font: 500 1.25rem/1.35 'Libre Caslon Text', serif; padding: 18px 22px; border-radius: 10px; }
+body[data-plain] #served:empty { display: none; }
+body[data-plain] #door::before { content: 'Never Mind'; font: 400 clamp(3rem, 14vw, 7rem)/1 Yellowtail, cursive; margin-top: -1.35em; margin-bottom: .3em; }
